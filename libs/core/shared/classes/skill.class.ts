@@ -3,7 +3,8 @@ import { CreateExerciseData, CreateSkillData, ExerciseSnapshot, LevelSnapshot, S
 export interface Decay {
     value: number; // значение отката навыка
     freezed_till_ms: number; // дата в миллисекундах, до которой заморожен откат навыка
-    freezed_interval_ms: number; /** Интервал в миллисекундах, через который будет уменьшаться откат навыка.                                  Нужен, чтобы обновлять дату до которой заморожен откат навыка */
+    freezed_interval_ms: number; /** Интервал в миллисекундах, через который будет уменьшаться откат навыка.
+                                     Нужен, чтобы обновлять дату до которой заморожен откат навыка       */
     lost: number; // опыт, потерянный за текущую непрерывную серию откатов
 }
 
@@ -20,7 +21,7 @@ export class Skill {
     #layers: SkillLayer[] = [
         { levelScore: 1, exercises: [] },
     ]; // уровни навыка, на которых становятся доступны упражнения
-    
+
 
     constructor(data: CreateSkillData) {
         this.#id = crypto.randomUUID();
@@ -71,7 +72,7 @@ export class Skill {
     removeExperience(experience: number) {
         this.#level?.removeExp(experience);
     }
-    
+
     addLayer(levelScore: number) {
         const hasLayer = this.#layers.some(layer => layer.levelScore === levelScore);
         if(!hasLayer) this.#layers.push({ levelScore, exercises: [] }); // если слой навыка не существует, то добавляем его
@@ -114,7 +115,7 @@ export class Skill {
         return layer?.exercises ?? [];
     }
     addExercise(max_level: number, available_on_level: number) {
-        if(!this.#level) throw new Error('Level is not set'); 
+        if(!this.#level) throw new Error('Level is not set');
         const exercise = new Exercise(this.#level, max_level, available_on_level, 0, true, '', '');
         this.addExerciseToLayer(available_on_level, exercise);
     }
@@ -419,8 +420,8 @@ export class Level {
     get decay(): Decay | null{
         return this.#decay;
     }
-    
-    
+
+
     set score(score: number) {
         this.#score = score;
     }
@@ -580,7 +581,7 @@ export class Level {
         }
         return level;
     }
-    
+
 }
 
 export function roundExp(value: number): number {

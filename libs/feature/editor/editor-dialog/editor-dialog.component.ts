@@ -12,7 +12,7 @@ import { HintDirective } from '../../../core/shared/directives/hint.directive';
 import { GraphService } from '../../../core/shared/services/graph.service';
 import { DialogService } from '../../../core/shared/services/dialog.service';
 import { SkillService } from '../../../core/shared/services/skill.service';
-import { QUEST_PRIORITY_LABEL, QuestPriority, expRewardCopy } from '../../../core/shared/classes/quest.class';
+import { QUEST_PRIORITY_LABEL, QuestPriority } from '../../../core/shared/classes/quest.class';
 import { roundExp } from '../../../core/shared/classes/skill.class';
 
 export enum EditorDialogKind {
@@ -392,7 +392,7 @@ export class EditorDialogComponent {
       return [{ name, experience: row.experience }];
     });
     if (!items.length) return '';
-    return expRewardCopy(items).description;
+    return this.graphService.expRewardCopy(items).description;
   }
 
   setRelation(label: string): void {
@@ -477,7 +477,7 @@ export class EditorDialogComponent {
         if (!row.skillId || !name || !positiveInt(row.experience)) return [];
         return [{ skillId: row.skillId, experience: roundExp(row.experience), name }];
       });
-      const copy = expRewardCopy(skills);
+      const copy = this.graphService.expRewardCopy(skills);
       return {
         id: reward.id,
         name: copy.name,

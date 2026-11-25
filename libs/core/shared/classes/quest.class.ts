@@ -1,6 +1,6 @@
 import { QuestSnapshot } from "../models/quest.model";
 import { createsCycle } from "../services/graph.utils";
-import { Exercise, roundExp, Skill, startOfLocalDay } from "./skill.class";
+import { Exercise, Skill, startOfLocalDay } from "./skill.class";
 
 export const QUEST_CYCLE_ERROR = 'Такая связь замкнёт цикл.';
 
@@ -40,15 +40,6 @@ export interface Reward {
   isTaken: boolean;
 }
 
-// Название и описание награды опытом
-export function expRewardCopy(items: { name: string; experience: number }[]): { name: string; description: string } {
-  const lines = items.map((item) => `+${roundExp(item.experience)} опыта за навык «${item.name}»`);
-  return {
-    name: lines.join(', '),
-    description: `${lines.join('. ')}.`,
-  };
-}
-
 export class Streak {
   #id: string = '';
   #exercise: Exercise | null = null;
@@ -73,8 +64,8 @@ export class Streak {
   get exercise(): Exercise | null {
     return this.#exercise;
   }
-  
-  
+
+
   set exercise(exercise: Exercise) {
     this.#exercise = exercise;
   }
@@ -168,7 +159,6 @@ export class Quest {
   #description: string = '';
   #isCompleted: boolean = false;
   #pressedAt?: number;
-  #ancestors: Quest[] = [];
   #layer: number | null = 0; // null - квест вне графа
   #isRoot: boolean = false;
   #zIndex: number = 0;
@@ -204,10 +194,6 @@ export class Quest {
 
   set children(children: Quest[]){
     this.#children = children;
-  }
-
-  get ancestors(): Quest[]{
-    return this.#ancestors;
   }
 
   get id(): string {
@@ -496,7 +482,6 @@ export class Quest {
 
   #addParent(parent: Quest) {
     this.#parents.push(parent);
-    this.#ancestors = [...parent.ancestors, ...this.parents];
   }
 
   #addChild(child: Quest) {
@@ -506,7 +491,6 @@ export class Quest {
   #detachParent(id: string): Quest | undefined {
     const idx = this.#parents.findIndex(p => p.id === id);
     if (idx === -1) return undefined;
-    this.#ancestors = [...this.ancestors, ...this.parents];
     return this.#parents.splice(idx, 1)[0];
   }
 

@@ -42,6 +42,11 @@ export class NavMenuComponent {
       path: '/settings',
       active: (path) => path === '/settings' || path.startsWith('/settings/'),
     },
+    {
+      label: 'Тест Сервера',
+      path: '/server-test',
+      active: (path) => path === '/server-test',
+    },
   ];
 
   constructor() {

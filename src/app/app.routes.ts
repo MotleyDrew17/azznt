@@ -24,6 +24,10 @@ export const routes: Routes = [
                 loadComponent: () => import('../../libs/feature/settings/settings.component').then(m => m.SettingsComponent)
             },
             {
+                path: 'server-test',
+                loadComponent: () => import('../../libs/feature/server-test/server-test.component').then(m => m.ServerTestComponent)
+            },
+            {
                 path: 'skill/:id/stats',
                 loadComponent: () => import('../../libs/feature/skills/skill-page/stats/skill-stats.component').then(m => m.SkillStatsComponent)
             },

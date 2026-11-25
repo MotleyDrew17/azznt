@@ -1,7 +1,7 @@
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
-import {Quest, QUEST_CYCLE_ERROR, Reward, Streak, expRewardCopy} from '../classes/quest.class';
+import {Quest, QUEST_CYCLE_ERROR, Reward, Streak} from '../classes/quest.class';
 import { CreateQuestData, parseQuestSnapshots, QuestFields, QuestRequiredSkill, QuestRewardData, QuestSnapshot, QuestStreakData } from '../models/quest.model';
-import { Exercise, Skill } from '../classes/skill.class';
+import { Exercise, roundExp, Skill } from '../classes/skill.class';
 import { UserService } from './user.service';
 import { SkillService } from './skill.service';
 import { parseUserFile } from '../models/user.model';
@@ -330,6 +330,15 @@ export class GraphService {
     quest.requiredSkills = this.#resolveRequiredSkills(required ?? []);
   }
 
+  // Название и описание награды опытом
+  expRewardCopy(items: { name: string; experience: number }[]): { name: string; description: string } {
+    const lines = items.map((item) => `+${roundExp(item.experience)} опыта за навык «${item.name}»`);
+    return {
+      name: lines.join(', '),
+      description: `${lines.join('. ')}.`,
+    };
+  }
+
   // Награды квеста: своя или опыт навыков
   #applyRewards(quest: Quest, data: QuestRewardData[] | null | undefined): void {
     if (!data?.length) {
@@ -351,7 +360,7 @@ export class GraphService {
         return skill ? [{ skill, experience: row.experience }] : [];
       });
       if (!skills.length) return [];
-      const copy = expRewardCopy(skills.map((row) => ({ name: row.skill.name, experience: row.experience })));
+      const copy = this.expRewardCopy(skills.map((row) => ({ name: row.skill.name, experience: row.experience })));
       return [{
         id: item.id,
         name: copy.name,
