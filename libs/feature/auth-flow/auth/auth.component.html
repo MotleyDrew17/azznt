@@ -1,0 +1,46 @@
+<div class="auth-screen__card">
+  <h1 class="auth-screen__title">Вход</h1>
+
+  <form class="auth-screen__form" (submit)="submit($event)" novalidate>
+    <div class="field">
+      <label class="field__label" for="auth-login">Логин</label>
+      @let loginError = authForm.login().touched() && (authForm.login().getError('required') || authForm.login().getError('blank') || authForm.login().getError('minLength'));
+      <input
+        id="auth-login"
+        class="control"
+        type="text"
+        autocomplete="username"
+        [class.control_error]="loginError"
+        [formField]="authForm.login"
+      />
+      @if (loginError) {
+        <span class="field__error">{{ loginError.message }}</span>
+      }
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="auth-password">Пароль</label>
+      @let passwordError = authForm.password().touched() && authForm.password().getError('required');
+      <input
+        id="auth-password"
+        class="control"
+        [type]="passwordShown() ? 'text' : 'password'"
+        autocomplete="current-password"
+        [controlIcon]="passwordShown() ? 'eye-off' : 'eye'"
+        controlIconActive
+        (controlIconClick)="showPassword()"
+        [class.control_error]="passwordError"
+        [formField]="authForm.password"
+      />
+      @if (passwordError) {
+        <span class="field__error">{{ passwordError.message }}</span>
+      }
+    </div>
+
+    <gm-button variant="confirm" type="submit">Войти</gm-button>
+  </form>
+
+  <p class="auth-screen__note">
+    Нет аккаунта? <a class="auth-screen__link" routerLink="/register">Регистрация</a>
+  </p>
+</div>

@@ -35,6 +35,7 @@ alwaysApply: true
 - `field__line` — инпут и приписка в одну строку, приписка `field__suffix`
 - `control` — инпут, в том числе `type="number"`; `control_area` — textarea. Селект в экране — `gm-select`, чекбокс — `gm-checkbox`
 - Крестик очистки ставит директива `ClearInputDirective` на `input.control[type=text]` и `textarea.control`. Оболочка `control-clear`, кнопка `control__clear`. Кнопка видна только в фокусе, если в поле есть текст
+- Иконку внутрь инпута ставит `ControlIconDirective` (`libs/core/shared/directives/control-icon.directive.ts`). Импортируй её в компонент. На `input.control` передай `controlIcon` — имя иконки, `controlIconActive` — иконка реагирует на наведение и нажатие, `(controlIconClick)` — клик, его обрабатывает сам компонент. Позицию, оболочку и ховер в `*.component.scss` не пиши. Новая иконка для поля: файл в `src/app/assets/icons` и класс `control__icon-glyph_<имя>` в `src/styles.scss`
 - `autocomplete` — поле с выпадающим списком `autocomplete__list`, пункт `autocomplete__option`. Компонент `gm-autocomplete`
 - `control_error` — статус ошибки у любого контрола
 - `text-button` — полупрозрачная текстовая кнопка, на наведении золотой текст. `text-button_undo` — отмена выполнения, фиолетовая

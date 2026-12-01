@@ -1,6 +1,21 @@
 import { readQuestSnapshots, QuestSnapshot } from './quest.model';
 import { readSkillSnapshots, SkillSnapshot } from './skill.model';
 
+// Пользователь на сервере
+export interface User {
+  id: number;
+  username: string;
+  email: string;
+  quests: number[];
+  skills: number[];
+}
+
+export interface AuthUser {
+  id: number;
+  username: string;
+  email: string;
+}
+
 export interface StorylineSnapshot {
   id: string;
   quests: QuestSnapshot[];

@@ -7,6 +7,7 @@ import { HintDirective } from '../../directives/hint.directive';
 interface NavRoute {
   label: string;
   path: string;
+  icon: string;
   active: (path: string) => boolean;
 }
 
@@ -30,22 +31,26 @@ export class NavMenuComponent {
     {
       label: 'Сюжетные линии',
       path: '/storylines',
+      icon: 'storylines',
       active: (path) => path === '/storylines' || path === '/quest-tree' || path === '/editor',
     },
     {
       label: 'Навыки',
       path: '/skills',
+      icon: 'skills',
       active: (path) => path === '/skills' || path.startsWith('/skill/'),
     },
     {
       label: 'Настройки',
       path: '/settings',
+      icon: 'settings',
       active: (path) => path === '/settings' || path.startsWith('/settings/'),
     },
     {
-      label: 'Тест Сервера',
-      path: '/server-test',
-      active: (path) => path === '/server-test',
+      label: 'Тест регистрации',
+      path: '/register-test',
+      icon: 'user',
+      active: (path) => path === '/register-test',
     },
   ];
 

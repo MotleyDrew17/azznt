@@ -1,0 +1,8 @@
+@use '../auth-screen';
+
+.auth-screen__result {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+}

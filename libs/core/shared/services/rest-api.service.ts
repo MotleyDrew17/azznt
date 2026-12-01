@@ -10,9 +10,9 @@ const SERVER_URL = 'http://127.0.0.1:8000';
 export class RestApiService {
   private http = inject(HttpClient);
 
-  // Запрос к локальному серверу
-  ping(): Observable<HttpResponse<string>> {
-    return this.http.get(SERVER_URL, {
+  // Регистрация на локальном сервере
+  register(body: { username: string; password: string; email: string }): Observable<HttpResponse<string>> {
+    return this.http.post(`${SERVER_URL}/users/register/`, body, {
       observe: 'response',
       responseType: 'text',
     });

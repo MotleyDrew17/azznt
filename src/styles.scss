@@ -177,6 +177,30 @@ select {
   @include controls.clear-icon;
 }
 
+.control-icon {
+  @include controls.with-icon;
+}
+
+.control__icon {
+  @include controls.icon-button;
+}
+
+.control__icon-glyph {
+  @include controls.icon-glyph;
+}
+
+.control__icon-glyph_eye {
+  mask-image: url('./app/assets/icons/eye.svg');
+}
+
+.control__icon-glyph_eye-off {
+  mask-image: url('./app/assets/icons/eye-off.svg');
+}
+
+.control__icon-glyph_search {
+  mask-image: url('./app/assets/icons/search.svg');
+}
+
 .autocomplete {
   @include controls.autocomplete;
 }

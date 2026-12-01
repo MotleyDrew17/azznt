@@ -1,0 +1,85 @@
+<div class="auth-screen__card">
+  <h1 class="auth-screen__title">Регистрация</h1>
+
+  <form class="auth-screen__form" (submit)="submit($event)" novalidate>
+    <div class="field">
+      <label class="field__label" for="register-username">Имя пользователя</label>
+      @let usernameError = registerForm.username().touched() && (registerForm.username().getError('required') || registerForm.username().getError('blank') || registerForm.username().getError('minLength') || registerForm.username().getError('charset'));
+      <input
+        id="register-username"
+        class="control"
+        type="text"
+        autocomplete="username"
+        [class.control_error]="usernameError"
+        [formField]="registerForm.username"
+      />
+      @if (usernameError) {
+        <span class="field__error">{{ usernameError.message }}</span>
+      }
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="register-email">Почта</label>
+      @let emailError = registerForm.email().touched() && (registerForm.email().getError('required') || registerForm.email().getError('email'));
+      <input
+        id="register-email"
+        class="control"
+        type="email"
+        autocomplete="email"
+        [class.control_error]="emailError"
+        [formField]="registerForm.email"
+      />
+      @if (emailError) {
+        <span class="field__error">{{ emailError.message }}</span>
+      }
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="register-password">Пароль</label>
+      @let passwordError = registerForm.password().touched() && (registerForm.password().getError('required') || registerForm.password().getError('blank') || registerForm.password().getError('minLength') || registerForm.password().getError('weak'));
+      <input
+        id="register-password"
+        class="control"
+        [type]="passwordShown() ? 'text' : 'password'"
+        autocomplete="new-password"
+        [controlIcon]="passwordShown() ? 'eye-off' : 'eye'"
+        controlIconActive
+        (controlIconClick)="showPassword('password')"
+        [class.control_error]="passwordError"
+        [formField]="registerForm.password"
+      />
+      @if (passwordError) {
+        <span class="field__error">{{ passwordError.message }}</span>
+      }
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="register-confirm">Подтверждение пароля</label>
+      @let confirmError = registerForm.confirmPassword().touched() && (registerForm.confirmPassword().getError('required') || registerForm.confirmPassword().getError('mismatch'));
+      <input
+        id="register-confirm"
+        class="control"
+        [type]="confirmShown() ? 'text' : 'password'"
+        autocomplete="new-password"
+        [controlIcon]="confirmShown() ? 'eye-off' : 'eye'"
+        controlIconActive
+        (controlIconClick)="showPassword('confirm')"
+        [class.control_error]="confirmError"
+        [formField]="registerForm.confirmPassword"
+      />
+      @if (confirmError) {
+        <span class="field__error">{{ confirmError.message }}</span>
+      }
+    </div>
+
+    @if (error()) {
+      <span class="field__error">{{ error() }}</span>
+    }
+
+    <gm-button variant="confirm" type="submit" [disabled]="pending()">Зарегистрироваться</gm-button>
+  </form>
+
+  <p class="auth-screen__note">
+    Уже есть аккаунт? <a class="auth-screen__link" routerLink="/auth">Войти</a>
+  </p>
+</div>

@@ -1,8 +1,10 @@
 import { Routes } from '@angular/router';
+import { authGuard } from '../../libs/core/shared/services/auth.guard';
 
 export const routes: Routes = [
     {
-        path: '', 
+        path: '',
+        canActivate: [authGuard],
         loadComponent: () => import('../../libs/feature/shell/shell.component').then(m => m.ShellComponent),
         children: [
             { path: '', redirectTo: 'storylines', pathMatch: 'full' },
@@ -24,10 +26,6 @@ export const routes: Routes = [
                 loadComponent: () => import('../../libs/feature/settings/settings.component').then(m => m.SettingsComponent)
             },
             {
-                path: 'server-test',
-                loadComponent: () => import('../../libs/feature/server-test/server-test.component').then(m => m.ServerTestComponent)
-            },
-            {
                 path: 'skill/:id/stats',
                 loadComponent: () => import('../../libs/feature/skills/skill-page/stats/skill-stats.component').then(m => m.SkillStatsComponent)
             },
@@ -39,8 +37,15 @@ export const routes: Routes = [
     },
     {
         path: 'auth',
-        loadComponent: () => import('../../libs/feature/auth/auth.component').then(m => m.AuthComponent)
+        loadComponent: () => import('../../libs/feature/auth-flow/auth/auth.component').then(m => m.AuthComponent)
     },
-    {path: 'register', loadComponent: () => import('../../libs/feature/register/register.component').then(m => m.RegisterComponent)},
+    {
+        path: 'register',
+        loadComponent: () => import('../../libs/feature/auth-flow/register/register.component').then(m => m.RegisterComponent)
+    },
+    {
+        path: 'register-test',
+        loadComponent: () => import('../../libs/feature/auth-flow/register-test/register-test.component').then(m => m.RegisterTestComponent)
+    },
     {path: '**', redirectTo: ''}
 ];

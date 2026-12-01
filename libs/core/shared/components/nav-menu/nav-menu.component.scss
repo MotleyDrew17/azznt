@@ -33,7 +33,7 @@
   top: calc(100% + 6px);
   left: 0;
   z-index: var(--z-pop);
-  min-width: 196px;
+  min-width: 220px;
   margin: 0;
   padding: 6px;
   list-style: none;
@@ -43,7 +43,9 @@
 }
 
 .nav-menu__link {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 8px 12px;
   border-radius: 8px;
   color: var(--color-text);
@@ -56,5 +58,30 @@
   &_active {
     color: var(--color-gold);
     background: color-mix(in srgb, var(--color-gold) 14%, transparent);
+  }
+}
+
+// Иконка пункта меню
+.nav-menu__glyph {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  background: currentColor;
+  mask: center / contain no-repeat;
+
+  &_storylines {
+    mask-image: url('../../../../../src/app/assets/icons/storylines.svg');
+  }
+
+  &_skills {
+    mask-image: url('../../../../../src/app/assets/icons/skills.svg');
+  }
+
+  &_settings {
+    mask-image: url('../../../../../src/app/assets/icons/settings.svg');
+  }
+
+  &_user {
+    mask-image: url('../../../../../src/app/assets/icons/user.svg');
   }
 }

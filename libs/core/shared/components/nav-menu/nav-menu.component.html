@@ -18,6 +18,7 @@
             [routerLink]="route.path"
             [class.nav-menu__link_active]="isActive(route)"
           >
+            <span class="nav-menu__glyph nav-menu__glyph_{{ route.icon }}"></span>
             {{ route.label }}
           </a>
         </li>

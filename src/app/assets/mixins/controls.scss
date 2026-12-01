@@ -242,6 +242,57 @@
   mask-image: url('../icons/close.svg');
 }
 
+// Оболочка поля с иконкой справа
+@mixin with-icon {
+  position: relative;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+
+  > .control {
+    padding-right: 40px;
+  }
+}
+
+// Кнопка или знак иконки в поле
+@mixin icon-button {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: default;
+  transform: translateY(-50%);
+
+  &_active {
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--color-text);
+    }
+
+    &:active {
+      color: var(--color-gold);
+    }
+  }
+}
+
+// Рисунок иконки, файл задаёт модификатор
+@mixin icon-glyph {
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  mask: center / contain no-repeat;
+}
+
 @mixin autocomplete {
   position: relative;
   display: block;
