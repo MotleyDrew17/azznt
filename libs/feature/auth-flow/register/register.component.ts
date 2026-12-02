@@ -6,8 +6,6 @@ import { Router, RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../core/shared/components/button/button.component';
 import { ClearInputDirective } from '../../../core/shared/directives/clear-input.directive';
 import { ControlIconDirective } from '../../../core/shared/directives/control-icon.directive';
-import { AuthUser } from '../../../core/shared/models/user.model';
-import { AuthService } from '../../../core/shared/services/auth.service';
 import { RestApiService } from '../../../core/shared/services/rest-api.service';
 
 @Component({
@@ -19,7 +17,6 @@ import { RestApiService } from '../../../core/shared/services/rest-api.service';
 })
 export class RegisterComponent {
   private api = inject(RestApiService);
-  private auth = inject(AuthService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
 
@@ -96,29 +93,15 @@ export class RegisterComponent {
       password: value.password,
       email: emailValue,
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (response) => {
+      next: () => {
         this.pending.set(false);
-        this.auth.signIn(this.#user(response.body ?? '', username, emailValue));
-        void this.router.navigateByUrl('/storylines');
+        void this.router.navigateByUrl('/auth');
       },
       error: (error: unknown) => {
         this.pending.set(false);
         this.error.set(this.#message(error));
       },
     });
-  }
-
-  #user(body: string, username: string, emailValue: string): AuthUser {
-    try {
-      const data = JSON.parse(body) as { id?: unknown; email?: unknown };
-      return {
-        id: typeof data.id === 'number' ? data.id : 0,
-        username,
-        email: typeof data.email === 'string' && data.email ? data.email : emailValue,
-      };
-    } catch {
-      return { id: 0, username, email: emailValue };
-    }
   }
 
   #message(error: unknown): string {

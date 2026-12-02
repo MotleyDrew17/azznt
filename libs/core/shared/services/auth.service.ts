@@ -16,7 +16,7 @@ export class AuthService {
     return this.user() !== null;
   }
 
-  // Запомнить пользователя после регистрации
+  // Запомнить вошедшего пользователя
   signIn(user: AuthUser): void {
     this.user.set(user);
     this.storage.local.set(AUTH_KEY, user);
@@ -25,8 +25,7 @@ export class AuthService {
   #read(): AuthUser | null {
     const stored = this.storage.local.get<AuthUser>(AUTH_KEY);
     if (!stored || typeof stored !== 'object') return null;
-    if (typeof stored.id !== 'number' || typeof stored.username !== 'string' || typeof stored.email !== 'string') return null;
-    if (!stored.username || !stored.email) return null;
-    return { id: stored.id, username: stored.username, email: stored.email };
+    if (typeof stored.username !== 'string' || !stored.username) return null;
+    return { username: stored.username };
   }
 }

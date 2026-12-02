@@ -1,1 +1,6 @@
 @use '../auth-screen';
+
+.auth-screen__form > .field__error {
+  margin-top: 12px;
+  white-space: pre-wrap;
+}

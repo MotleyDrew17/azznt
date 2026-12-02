@@ -118,6 +118,7 @@ export class HeaderComponent {
     if (path === '/quest-tree' || path === '/editor') return 'Квесты';
     if (path === '/skills') return 'Навыки';
     if (path === '/settings') return 'Настройки';
+    if (path === '/test') return 'Тест';
 
     const skillId = path.match(/^\/skill\/([^/]+)/)?.[1];
     if (!skillId) return '';

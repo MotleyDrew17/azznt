@@ -37,7 +37,11 @@
       }
     </div>
 
-    <gm-button variant="confirm" type="submit">Войти</gm-button>
+    @if (error()) {
+      <span class="field__error">{{ error() }}</span>
+    }
+
+    <gm-button variant="confirm" type="submit" [disabled]="pending()">Войти</gm-button>
   </form>
 
   <p class="auth-screen__note">

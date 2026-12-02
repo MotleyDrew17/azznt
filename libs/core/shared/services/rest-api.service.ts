@@ -17,4 +17,22 @@ export class RestApiService {
       responseType: 'text',
     });
   }
+
+  // Вход: сервер кладёт сессию в куки
+  login(body: { username: string; password: string }): Observable<HttpResponse<string>> {
+    return this.http.post(`${SERVER_URL}/token/`, body, {
+      observe: 'response',
+      responseType: 'text',
+      withCredentials: true,
+    });
+  }
+
+  // Список квестов
+  quests(): Observable<HttpResponse<string>> {
+    return this.http.get(`${SERVER_URL}/quests/quests/`, {
+      observe: 'response',
+      responseType: 'text',
+      withCredentials: true,
+    });
+  }
 }

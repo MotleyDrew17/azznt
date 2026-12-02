@@ -47,10 +47,10 @@ export class NavMenuComponent {
       active: (path) => path === '/settings' || path.startsWith('/settings/'),
     },
     {
-      label: 'Тест регистрации',
-      path: '/register-test',
+      label: 'Тест',
+      path: '/test',
       icon: 'user',
-      active: (path) => path === '/register-test',
+      active: (path) => path === '/test',
     },
   ];
 

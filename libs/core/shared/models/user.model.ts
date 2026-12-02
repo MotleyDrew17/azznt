@@ -11,9 +11,7 @@ export interface User {
 }
 
 export interface AuthUser {
-  id: number;
   username: string;
-  email: string;
 }
 
 export interface StorylineSnapshot {
