@@ -23,6 +23,14 @@
           </a>
         </li>
       }
+      @if (logged()) {
+        <li>
+          <button type="button" class="nav-menu__link" [disabled]="leaving()" (click)="logout()">
+            <span class="nav-menu__glyph nav-menu__glyph_logout"></span>
+            Выйти
+          </button>
+        </li>
+      }
     </ul>
   }
 </div>

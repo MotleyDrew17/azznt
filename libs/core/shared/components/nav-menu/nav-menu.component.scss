@@ -51,6 +51,21 @@
   color: var(--color-text);
   text-decoration: none;
 
+  // Пункт «Выйти»: та же строка, что у ссылок
+  &:is(button) {
+    width: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+  }
+
   &:hover {
     background: var(--color-lvl-2);
   }
@@ -83,5 +98,9 @@
 
   &_user {
     mask-image: url('../../../../../src/app/assets/icons/user.svg');
+  }
+
+  &_logout {
+    mask-image: url('../../../../../src/app/assets/icons/logout.svg');
   }
 }
