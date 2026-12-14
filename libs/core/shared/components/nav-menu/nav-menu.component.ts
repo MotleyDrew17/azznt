@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { HintDirective } from '../../directives/hint.directive';
+import { AuthService } from '../../services/auth.service';
 
 interface NavRoute {
   label: string;
@@ -24,8 +25,12 @@ interface NavRoute {
 export class NavMenuComponent {
   private router = inject(Router);
   private host = inject(ElementRef<HTMLElement>);
+  private auth = inject(AuthService);
+  private destroyRef = inject(DestroyRef);
 
   readonly open = signal(false);
+  readonly logged = this.auth.logged;
+  readonly leaving = signal(false);
   readonly path = signal(this.#path(this.router.url));
   readonly routes: NavRoute[] = [
     {
@@ -66,6 +71,23 @@ export class NavMenuComponent {
 
   toggle(): void {
     this.open.update((open) => !open);
+  }
+
+  // Выход и переход на экран входа
+  logout(): void {
+    if (this.leaving()) return;
+    this.leaving.set(true);
+    this.auth.signOut().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (left) => {
+        this.leaving.set(false);
+        if (!left) return;
+        this.open.set(false);
+        void this.router.navigateByUrl('/auth');
+      },
+      error: () => {
+        this.leaving.set(false);
+      },
+    });
   }
 
   isActive(route: NavRoute): boolean {
