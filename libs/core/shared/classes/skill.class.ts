@@ -9,7 +9,7 @@ export interface Decay {
 }
 
 export interface SkillLayer {
-    levelScore: number;
+    level_score: number;
     exercises: Exercise[]; // упражнения, которые становятся доступны на этом уровне навыка
 }
 
@@ -19,7 +19,7 @@ export class Skill {
     #description: string = '';
     #level: Level | null = null; // текущий уровень навыка
     #layers: SkillLayer[] = [
-        { levelScore: 1, exercises: [] },
+        { level_score: 1, exercises: [] },
     ]; // уровни навыка, на которых становятся доступны упражнения
 
 
@@ -73,45 +73,45 @@ export class Skill {
         this.#level?.removeExp(experience);
     }
 
-    addLayer(levelScore: number) {
-        const hasLayer = this.#layers.some(layer => layer.levelScore === levelScore);
-        if(!hasLayer) this.#layers.push({ levelScore, exercises: [] }); // если слой навыка не существует, то добавляем его
+    addLayer(level_score: number) {
+        const hasLayer = this.#layers.some(layer => layer.level_score === level_score);
+        if(!hasLayer) this.#layers.push({ level_score, exercises: [] }); // если слой навыка не существует, то добавляем его
     }
 
-    removeLayer(levelScore: number) {
-        this.#layers = this.#layers.filter(layer => layer.levelScore !== levelScore);
+    removeLayer(level_score: number) {
+        this.#layers = this.#layers.filter(layer => layer.level_score !== level_score);
     }
 
     getLayers() {
         return this.#layers;
     }
 
-    addExerciseToLayer(levelScore: number, exercise: Exercise): string | undefined {
-        const layer = this.#layers.find(layer => layer.levelScore === levelScore);
+    addExerciseToLayer(level_score: number, exercise: Exercise): string | undefined {
+        const layer = this.#layers.find(layer => layer.level_score === level_score);
         const hasExercise = layer?.exercises.some(e => e.id === exercise.id);
         if(layer && !hasExercise) layer.exercises.push(exercise); // если слой навыка существует и упражнение не существует, то добавляем его
         return hasExercise ? exercise.id : undefined;
     }
 
-    moveExerciseToLayer(exerciseId: string, levelScore: number): void {
-        const source = this.#layers.find(layer => layer.exercises.some(exercise => exercise.id === exerciseId));
-        const target = this.#layers.find(layer => layer.levelScore === levelScore);
-        const exercise = source?.exercises.find(item => item.id === exerciseId);
-        if (!source || !target || !exercise || source.levelScore === target.levelScore) return;
-        source.exercises = source.exercises.filter(item => item.id !== exerciseId);
-        exercise.availableOnLevel = levelScore;
+    moveExerciseToLayer(exercise_id: string, level_score: number): void {
+        const source = this.#layers.find(layer => layer.exercises.some(exercise => exercise.id === exercise_id));
+        const target = this.#layers.find(layer => layer.level_score === level_score);
+        const exercise = source?.exercises.find(item => item.id === exercise_id);
+        if (!source || !target || !exercise || source.level_score === target.level_score) return;
+        source.exercises = source.exercises.filter(item => item.id !== exercise_id);
+        exercise.available_on_level = level_score;
         target.exercises.push(exercise);
     }
 
-    removeExerciseFromLayer(levelScore: number, exercise: Exercise): string | undefined {
-        const layer = this.#layers.find(layer => layer.levelScore === levelScore);
+    removeExerciseFromLayer(level_score: number, exercise: Exercise): string | undefined {
+        const layer = this.#layers.find(layer => layer.level_score === level_score);
         const hasExercise = layer?.exercises.some(e => e.id === exercise.id);
         if(layer && hasExercise) layer.exercises = layer.exercises.filter(e => e.id !== exercise.id); // если слой навыка существует и упражнение существует, то удаляем его
         return hasExercise ? exercise.id : undefined;
     }
 
-    getExercisesFromLayer(levelScore: number) {
-        const layer = this.#layers.find(layer => layer.levelScore === levelScore);
+    getExercisesFromLayer(level_score: number) {
+        const layer = this.#layers.find(layer => layer.level_score === level_score);
         return layer?.exercises ?? [];
     }
     addExercise(max_level: number, available_on_level: number) {
@@ -158,7 +158,7 @@ export class Skill {
             level: this.#level?.toSnapshot() ?? null,
             exercises: this.exercises.map(exercise => exercise.toSnapshot()),
             layers: this.#layers.map(layer => ({
-                levelScore: layer.levelScore,
+                level_score: layer.level_score,
                 exercises: layer.exercises.map(exercise => exercise.toSnapshot()),
             })),
         };
@@ -173,7 +173,7 @@ export class Skill {
         this.#level = level;
         if (snapshot.layers?.length) {
             this.#layers = snapshot.layers.map(layer => ({
-                levelScore: layer.levelScore,
+                level_score: layer.level_score,
                 exercises: level ? layer.exercises.map(exercise => Exercise.fromSnapshot(exercise, level)) : [],
             }));
         }
@@ -216,7 +216,7 @@ export class Exercise {
     #name: string = '';
     #description: string = '';
     #experience: number = 0; // количество опыта, которое дает упражнение
-    #maxLevel: number = 0; // максимальный уровень навыка, до которого упражнение дает опыт
+    #max_level: number = 0; // максимальный уровень навыка, до которого упражнение дает опыт
     #is_freezing_decay: boolean = true; // признак того, что выполнение упражнения замораживает откат навыка
     #available_on_level: number = 0; // уровень навыка, на котором доступно выполнение упражнения
     #performedAt: number = 0;
@@ -228,7 +228,7 @@ export class Exercise {
         this.#name = name;
         this.#description = description;
         this.#level = level;
-        this.#maxLevel = max_level;
+        this.#max_level = max_level;
         this.#available_on_level = available_on_level;
         this.#experience = experience;
         this.#is_freezing_decay = is_freezing_decay;
@@ -258,15 +258,15 @@ export class Exercise {
         return this.#experience;
     }
 
-    get availableOnLevel(): number {
+    get available_on_level(): number {
         return this.#available_on_level;
     }
 
-    set availableOnLevel(level: number) {
+    set available_on_level(level: number) {
         this.#available_on_level = level;
     }
 
-    get isFreezingDecay(): boolean {
+    get is_freezing_decay(): boolean {
         return this.#is_freezing_decay;
     }
     getDoneHistory(from_ms: number, to_ms: number): {date_ms: number, was_done: boolean}[] {
@@ -277,21 +277,21 @@ export class Exercise {
         this.#name = data.name;
         this.#description = data.description;
         this.#experience = data.experience;
-        this.#maxLevel = data.maxLevel;
-        this.#available_on_level = data.availableOnLevel;
-        this.#is_freezing_decay = data.isFreezingDecay;
+        this.#max_level = data.max_level;
+        this.#available_on_level = data.available_on_level;
+        this.#is_freezing_decay = data.is_freezing_decay;
     }
 
     get currentLevel(): number {
         return this.#level?.score ?? 0;
     }
 
-    get maxLevel(): number {
-        return this.#maxLevel;
+    get max_level(): number {
+        return this.#max_level;
     }
 
-    set maxLevel(maxLevel: number) {
-        this.#maxLevel = maxLevel;
+    set max_level(max_level: number) {
+        this.#max_level = max_level;
     }
 
     isAvailable(current_level: number) {
@@ -299,8 +299,8 @@ export class Exercise {
     }
 
     reachedMaxLevel(): boolean {
-        if (!this.#level || this.#maxLevel <= 0) return false;
-        return this.#level.score >= this.#maxLevel;
+        if (!this.#level || this.#max_level <= 0) return false;
+        return this.#level.score >= this.#max_level;
     }
 
     performedToday(now: number): boolean {
@@ -313,7 +313,7 @@ export class Exercise {
         if(this.#is_freezing_decay) {
            this.#level.freezeDecay();
         }
-        if (this.#maxLevel <= 0 || this.#level.score < this.#maxLevel) {
+        if (this.#max_level <= 0 || this.#level.score < this.#max_level) {
             this.#level.addExp(this.#experience);
         }
         this.#performedAt = Date.now();
@@ -342,7 +342,7 @@ export class Exercise {
             name: this.#name,
             description: this.#description,
             experience: this.#experience,
-            maxLevel: this.#maxLevel,
+            max_level: this.#max_level,
             is_freezing_decay: this.#is_freezing_decay,
             available_on_level: this.#available_on_level,
             performed_at: this.#performedAt,
@@ -353,7 +353,7 @@ export class Exercise {
     static fromSnapshot(snapshot: ExerciseSnapshot, level: Level): Exercise {
         const exercise = new Exercise(
             level,
-            snapshot.maxLevel,
+            snapshot.max_level,
             snapshot.available_on_level,
             snapshot.experience,
             snapshot.is_freezing_decay,
@@ -371,14 +371,14 @@ export class Exercise {
 export class Level {
     #score: number = 1; // текущий уровень навыка
     #current_exp: number = 0; // текущее количество опыта
-    #baseExp: number = 0; // опыт для перехода с 1 на 2 уровень
+    #base_exp: number = 0; // опыт для перехода с 1 на 2 уровень
     #next_exp: number = 0; // накопленный опыт, при котором открывается следующий уровень
     #prev_exp: number = 0; // накопленный опыт, при котором был открыт текущий уровень
     #coefficient: number = 0; // процент, на который растёт требуемый опыт каждого следующего уровня
     #decay: Decay | null = null;
 
     constructor(requiredExp: number, expIncreasePercent: number, decayEnabled: boolean, inactivityDays: number, lostExp: number) {
-        this.#baseExp = requiredExp;
+        this.#base_exp = requiredExp;
         this.#coefficient = expIncreasePercent;
         this.#applyThresholds();
         if(decayEnabled) {
@@ -413,8 +413,8 @@ export class Level {
         return this.#coefficient;
     }
 
-    get baseExp(): number {
-        return this.#baseExp;
+    get base_exp(): number {
+        return this.#base_exp;
     }
 
     get decay(): Decay | null{
@@ -431,7 +431,7 @@ export class Level {
     }
 
     update(data: CreateSkillData): void {
-        this.#baseExp = data.requiredExp;
+        this.#base_exp = data.requiredExp;
         this.#coefficient = data.expIncreasePercent;
         if (!data.decayEnabled) {
             this.#decay = null;
@@ -533,16 +533,16 @@ export class Level {
     #span(score: number): number {
         const steps = Math.max(0, score - 1);
         const rate = 1 + this.#coefficient / 100;
-        if (rate === 1) return roundExp(this.#baseExp);
-        return roundExp(this.#baseExp * rate ** steps);
+        if (rate === 1) return roundExp(this.#base_exp);
+        return roundExp(this.#base_exp * rate ** steps);
     }
 
     #threshold(score: number): number {
         if (score <= 1) return 0;
         const steps = score - 1;
         const rate = 1 + this.#coefficient / 100;
-        if (rate === 1) return roundExp(this.#baseExp * steps);
-        return roundExp(this.#baseExp * (rate ** steps - 1) / (rate - 1));
+        if (rate === 1) return roundExp(this.#base_exp * steps);
+        return roundExp(this.#base_exp * (rate ** steps - 1) / (rate - 1));
     }
 
     get decay_value(): number {
@@ -557,7 +557,7 @@ export class Level {
             next_exp: this.#next_exp,
             prev_exp: this.#prev_exp,
             coefficient: this.#coefficient,
-            base_exp: this.#baseExp,
+            base_exp: this.#base_exp,
             decay: this.#decay ? { ...this.#decay } : null,
         };
     }

@@ -117,7 +117,7 @@
                   placeholder="Упражнение"
                   [options]="exerciseOptions()"
                   [(value)]="exerciseQuery"
-                  (picked)="exerciseId.set($event)"
+                  (picked)="exercise_id.set($event)"
                 />
               </div>
               <div class="field">
@@ -138,8 +138,8 @@
                   type="number"
                   step="1"
                   min="1"
-                  [class.control_error]="!isPositiveDay(durationDays())"
-                  [value]="durationDays()"
+                  [class.control_error]="!isPositiveDay(duration_days())"
+                  [value]="duration_days()"
                   (input)="setStreakNumber('duration', $event)"
                 />
               </div>
@@ -184,7 +184,7 @@
                   type="number"
                   step="1"
                   min="1"
-                  [class.control_error]="!isPositiveDay(successDays()) || successDays() > durationDays()"
+                  [class.control_error]="!isPositiveDay(successDays()) || successDays() > duration_days()"
                   [value]="successDays()"
                   (input)="setStreakNumber('success', $event)"
                 />

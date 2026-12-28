@@ -28,7 +28,7 @@
             <div class="hint-description__text">{{ reward.description.trim() }}</div>
           </div>
         }
-        @if (reward.isTaken) {
+        @if (reward.is_taken) {
           <p class="reward-panel__taken">Забрано</p>
         } @else {
           <gm-button

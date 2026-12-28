@@ -120,10 +120,10 @@ export class HeaderComponent {
     if (path === '/settings') return 'Настройки';
     if (path === '/test') return 'Тест';
 
-    const skillId = path.match(/^\/skill\/([^/]+)/)?.[1];
-    if (!skillId) return '';
+    const skill_id = path.match(/^\/skill\/([^/]+)/)?.[1];
+    if (!skill_id) return '';
     if (!this.skillService.skills().length) this.skillService.loadSkills();
-    const name = this.skillService.skills().find((skill) => skill.id === skillId)?.name ?? '';
+    const name = this.skillService.skills().find((skill) => skill.id === skill_id)?.name ?? '';
     return name ? `Навык - ${name}` : '';
   }
 

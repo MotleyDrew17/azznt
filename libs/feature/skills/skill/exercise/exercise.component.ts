@@ -59,23 +59,23 @@ export class ExerciseComponent {
 
   edit(event: Event): void {
     event.stopPropagation();
-    const skillId = this.params()?.get('id');
+    const skill_id = this.params()?.get('id');
     const exercise = this.exercise();
-    if (!skillId) return;
+    if (!skill_id) return;
     this.dialogService.openExerciseDialog({
-      skillId,
-      levelScore: exercise.availableOnLevel,
-      exerciseId: exercise.id,
+      skill_id,
+      level_score: exercise.available_on_level,
+      exercise_id: exercise.id,
     });
   }
 
   move(event: Event): void {
     event.stopPropagation();
-    const skillId = this.params()?.get('id');
-    if (!skillId) return;
+    const skill_id = this.params()?.get('id');
+    if (!skill_id) return;
     this.dialogService.openMoveExerciseDialog({
-      skillId,
-      exerciseId: this.exercise().id,
+      skill_id,
+      exercise_id: this.exercise().id,
     });
   }
 
@@ -95,9 +95,9 @@ export class ExerciseComponent {
 
   doExercise(event: Event): void {
     if (this.fieldMode.mode() !== FieldMode.View) return;
-    const skillId = this.params()?.get('id');
-    if (!skillId) return;
-    const gained = this.skillService.doExercise(skillId, this.exercise().id);
+    const skill_id = this.params()?.get('id');
+    if (!skill_id) return;
+    const gained = this.skillService.doExercise(skill_id, this.exercise().id);
     const button = event.currentTarget;
     if (gained <= 0 || !(button instanceof HTMLElement)) return;
     const rect = button.getBoundingClientRect();

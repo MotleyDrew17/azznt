@@ -22,8 +22,8 @@ export class ExerciseDialogComponent {
   private dialogRef = inject(DialogRef<void, ExerciseDialogData>);
   private skillService = inject(SkillService);
 
-  readonly hasDecay = !!this.skillService.skills().find((item) => item.id === this.data.skillId)?.getLevel()?.decay;
-  readonly editing = !!this.data.exerciseId;
+  readonly hasDecay = !!this.skillService.skills().find((item) => item.id === this.data.skill_id)?.getLevel()?.decay;
+  readonly editing = !!this.data.exercise_id;
   readonly title = this.editing ? 'Редактирование' : 'Добавить упражнение';
 
   readonly exerciseModel = signal(this.#draft());
@@ -44,15 +44,15 @@ export class ExerciseDialogComponent {
       return { kind: 'positive', message: 'Только положительное число' };
     });
 
-    disabled(path.maxLevel, { when: ({ valueOf }) => !valueOf(path.limitEnabled) });
-    required(path.maxLevel, { message: 'Укажите максимальный уровень' });
-    validate(path.maxLevel, ({ value }) => {
+    disabled(path.max_level, { when: ({ valueOf }) => !valueOf(path.limitEnabled) });
+    required(path.max_level, { message: 'Укажите максимальный уровень' });
+    validate(path.max_level, ({ value }) => {
       const level = value();
       if (level == null || Number.isNaN(level)) return;
       if (Number.isInteger(level)) return;
       return { kind: 'integer', message: 'Только целое число' };
     });
-    validate(path.maxLevel, ({ value }) => {
+    validate(path.max_level, ({ value }) => {
       const level = value();
       if (level == null || Number.isNaN(level)) return;
       if (level > 1) return;
@@ -72,15 +72,15 @@ export class ExerciseDialogComponent {
       name: value.name.trim(),
       description: value.description,
       experience: value.experience,
-      maxLevel: value.limitEnabled && value.maxLevel != null ? value.maxLevel : 0,
-      availableOnLevel: this.data.levelScore,
-      isFreezingDecay: this.hasDecay && value.resetsDecay,
+      max_level: value.limitEnabled && value.max_level != null ? value.max_level : 0,
+      available_on_level: this.data.level_score,
+      is_freezing_decay: this.hasDecay && value.resetsDecay,
     };
 
-    if (this.data.exerciseId) {
-      this.skillService.updateExercise(this.data.skillId, this.data.exerciseId, data);
+    if (this.data.exercise_id) {
+      this.skillService.updateExercise(this.data.skill_id, this.data.exercise_id, data);
     } else {
-      this.skillService.addExerciseToLayer(this.data.skillId, this.data.levelScore, data);
+      this.skillService.addExerciseToLayer(this.data.skill_id, this.data.level_score, data);
     }
     this.close();
   }
@@ -91,21 +91,21 @@ export class ExerciseDialogComponent {
       description: '',
       experience: null as number | null,
       limitEnabled: false,
-      maxLevel: null as number | null,
+      max_level: null as number | null,
       resetsDecay: this.hasDecay,
     };
-    if (!this.data.exerciseId) return empty;
+    if (!this.data.exercise_id) return empty;
 
-    const exercise = this.skillService.skills().find((item) => item.id === this.data.skillId)?.getExercise(this.data.exerciseId);
+    const exercise = this.skillService.skills().find((item) => item.id === this.data.skill_id)?.getExercise(this.data.exercise_id);
     if (!exercise) return empty;
 
     return {
       name: exercise.name,
       description: exercise.description,
       experience: exercise.experience,
-      limitEnabled: exercise.maxLevel > 0,
-      maxLevel: exercise.maxLevel > 0 ? exercise.maxLevel : null,
-      resetsDecay: exercise.isFreezingDecay,
+      limitEnabled: exercise.max_level > 0,
+      max_level: exercise.max_level > 0 ? exercise.max_level : null,
+      resetsDecay: exercise.is_freezing_decay,
     };
   }
 }

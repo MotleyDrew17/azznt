@@ -16,27 +16,27 @@ export interface SkillDialogData {
 }
 
 export interface LayerDialogData {
-  skillId: string;
+  skill_id: string;
 }
 
 export interface CreateExerciseData {
   name: string;
   description: string;
   experience: number;
-  maxLevel: number;
-  availableOnLevel: number;
-  isFreezingDecay: boolean;
+  max_level: number;
+  available_on_level: number;
+  is_freezing_decay: boolean;
 }
 
 export interface ExerciseDialogData {
-  skillId: string;
-  levelScore: number;
-  exerciseId?: string;
+  skill_id: string;
+  level_score: number;
+  exercise_id?: string;
 }
 
 export interface MoveExerciseDialogData {
-  skillId: string;
-  exerciseId: string;
+  skill_id: string;
+  exercise_id: string;
 }
 
 export interface DecaySnapshot {
@@ -61,7 +61,7 @@ export interface ExerciseSnapshot {
   name: string;
   description: string;
   experience: number;
-  maxLevel: number;
+  max_level: number;
   is_freezing_decay: boolean;
   available_on_level: number;
   performed_at?: number;
@@ -69,7 +69,7 @@ export interface ExerciseSnapshot {
 }
 
 export interface LayerSnapshot {
-  levelScore: number;
+  level_score: number;
   exercises: ExerciseSnapshot[];
 }
 
@@ -84,17 +84,56 @@ export interface SkillSnapshot {
 
 export function readSkillSnapshots(value: unknown): SkillSnapshot[] {
   if (!Array.isArray(value)) return [];
-  return value.filter(isSkillSnapshot);
+  return value.map(normalizeSkillSnapshot).filter(isSkillSnapshot);
 }
 
 export function parseSkillSnapshot(text: string): SkillSnapshot | null {
   try {
-    const data: unknown = JSON.parse(text);
+    const data = normalizeSkillSnapshot(JSON.parse(text));
     if (!isSkillSnapshot(data)) return null;
     return data;
   } catch {
     return null;
   }
+}
+
+// Старые сохранения ещё с camelCase
+function normalizeSkillSnapshot(value: unknown): unknown {
+  if (!value || typeof value !== 'object') return value;
+  const skill = value as Record<string, unknown>;
+  const level = skill['level'];
+  return {
+    ...skill,
+    level: level && typeof level === 'object' ? normalizeLevel(level as Record<string, unknown>) : level,
+    exercises: Array.isArray(skill['exercises']) ? skill['exercises'].map(normalizeExercise) : skill['exercises'],
+    layers: Array.isArray(skill['layers']) ? skill['layers'].map(normalizeLayer) : skill['layers'],
+  };
+}
+
+function normalizeLayer(value: unknown): unknown {
+  if (!value || typeof value !== 'object') return value;
+  const layer = value as Record<string, unknown>;
+  return {
+    ...layer,
+    level_score: layer['level_score'] ?? layer['levelScore'],
+    exercises: Array.isArray(layer['exercises']) ? layer['exercises'].map(normalizeExercise) : layer['exercises'],
+  };
+}
+
+function normalizeExercise(value: unknown): unknown {
+  if (!value || typeof value !== 'object') return value;
+  const exercise = value as Record<string, unknown>;
+  return {
+    ...exercise,
+    max_level: exercise['max_level'] ?? exercise['maxLevel'],
+  };
+}
+
+function normalizeLevel(level: Record<string, unknown>): Record<string, unknown> {
+  return {
+    ...level,
+    base_exp: level['base_exp'] ?? level['baseExp'],
+  };
 }
 
 function isSkillSnapshot(value: unknown): value is SkillSnapshot {
@@ -115,7 +154,7 @@ function isSkillSnapshot(value: unknown): value is SkillSnapshot {
 function isLayerList(value: unknown): boolean {
   if (value === undefined) return true;
   if (!Array.isArray(value) || !value.every(isLayerSnapshot)) return false;
-  const scores = new Set(value.map((layer) => layer.levelScore));
+  const scores = new Set(value.map((layer) => layer.level_score));
   return scores.size === value.length;
 }
 
@@ -124,8 +163,8 @@ function isLayerSnapshot(value: unknown): value is LayerSnapshot {
   const layer = value as LayerSnapshot;
   if (!Array.isArray(layer.exercises) || !layer.exercises.every(isExerciseSnapshot)) return false;
   const ids = new Set(layer.exercises.map((exercise) => exercise.id));
-  return Number.isInteger(layer.levelScore)
-    && layer.levelScore > 0
+  return Number.isInteger(layer.level_score)
+    && layer.level_score > 0
     && ids.size === layer.exercises.length;
 }
 
@@ -158,7 +197,7 @@ function isExerciseSnapshot(value: unknown): value is ExerciseSnapshot {
     && typeof exercise.name === 'string'
     && typeof exercise.description === 'string'
     && isFiniteNumber(exercise.experience)
-    && isFiniteNumber(exercise.maxLevel)
+    && isFiniteNumber(exercise.max_level)
     && typeof exercise.is_freezing_decay === 'boolean'
     && isFiniteNumber(exercise.available_on_level)
     && (exercise.performed_at === undefined || isFiniteNumber(exercise.performed_at))

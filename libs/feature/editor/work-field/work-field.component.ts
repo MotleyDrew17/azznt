@@ -264,7 +264,7 @@ export class WorkFieldComponent implements OnInit, OnDestroy {
     effect(() => {
       const pending = this.quests().filter((quest) => {
         const pressedAt = quest.pressedAt;
-        return quest.isCompleted && pressedAt != null && Date.now() < pressedAt + EDGE_DONE_DELAY_MS;
+        return quest.is_completed && pressedAt != null && Date.now() < pressedAt + EDGE_DONE_DELAY_MS;
       });
       untracked(() => this.#armEdgeTimers(pending));
     });
@@ -310,7 +310,7 @@ export class WorkFieldComponent implements OnInit, OnDestroy {
 
   // Зелёный вид: обычное выполнение или успешная серия
   questDone(quest: Quest): boolean {
-    return quest.streak ? quest.isStreakSuccess : quest.isCompleted;
+    return quest.streak ? quest.isStreakSuccess : quest.is_completed;
   }
 
   // Снять выполнение квеста
@@ -374,11 +374,11 @@ export class WorkFieldComponent implements OnInit, OnDestroy {
   }
 
   canLink(quest: Quest): boolean {
-    return !this.#isRoot(quest);
+    return !this.#is_root(quest);
   }
 
   canDelete(quest: Quest): boolean {
-    return !this.#isRoot(quest);
+    return !this.#is_root(quest);
   }
 
   cardBelow(quest: Quest): boolean {
@@ -445,7 +445,7 @@ export class WorkFieldComponent implements OnInit, OnDestroy {
       name: '',
       description: '',
       anchorId: quest.id,
-      relation: this.#isRoot(quest) ? 'previous' : 'next',
+      relation: this.#is_root(quest) ? 'previous' : 'next',
       pos_x: pos.x,
       pos_y: pos.y,
     });
@@ -611,8 +611,10 @@ export class WorkFieldComponent implements OnInit, OnDestroy {
   }
 
   onPointerUp(event: PointerEvent): void {
-    if (!this.grabbedId() && !this.panning()) return;
+    const moved = this.grabbedId() !== null;
+    if (!moved && !this.panning()) return;
     this.#endGesture(event);
+    if (moved) this.#commit();
   }
 
   #listen(): void {
@@ -713,11 +715,21 @@ export class WorkFieldComponent implements OnInit, OnDestroy {
     for (const quest of this.quests()) {
       const pos = overrides.get(this.keyOf(quest));
       if (!pos) continue;
-      quest.pos_x = pos.x;
-      quest.pos_y = pos.y;
+      const key = this.keyOf(quest);
+      this.graphService.moveQuest(quest.id, Math.round(pos.x), Math.round(pos.y)).subscribe({
+        next: () => this.#dropOverride(key),
+        error: (error) => {
+          this.#dropOverride(key);
+          console.log('move quest', error);
+        },
+      });
     }
-    this.#overrides.set(new Map());
-    this.graphService.saveGraphToStorage();
+  }
+
+  #dropOverride(key: string): void {
+    const next = new Map(this.#overrides());
+    next.delete(key);
+    this.#overrides.set(next);
   }
 
   #setOverride(id: string, x: number, y: number): void {
@@ -732,11 +744,11 @@ export class WorkFieldComponent implements OnInit, OnDestroy {
   }
 
   #hasCard(quest: Quest): boolean {
-    return !!quest.name.trim() || !!quest.description.trim() || quest.requiredSkills.length > 0;
+    return !!quest.name.trim() || !!quest.description.trim() || quest.required_skills.length > 0;
   }
 
-  #isRoot(quest: Quest): boolean {
-    return quest.id === this.rootId() || quest.isRoot;
+  #is_root(quest: Quest): boolean {
+    return quest.id === this.rootId() || quest.is_root;
   }
 
   #hoverTargetId(target: EventTarget | null): string | null {
@@ -831,7 +843,7 @@ export class WorkFieldComponent implements OnInit, OnDestroy {
 
   // Выполнение уже видно на стрелке
   #arrowDone(quest: Quest): boolean {
-    const done = quest.streak ? quest.isStreakSuccess : quest.isCompleted;
+    const done = quest.streak ? quest.isStreakSuccess : quest.is_completed;
     if (!done) return false;
     const pressedAt = quest.pressedAt;
     if (pressedAt == null) return true;

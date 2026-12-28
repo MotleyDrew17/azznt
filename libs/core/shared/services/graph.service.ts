@@ -1,9 +1,12 @@
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { tap } from 'rxjs';
+import { Router } from '@angular/router';
 import {Quest, QUEST_CYCLE_ERROR, Reward, Streak} from '../classes/quest.class';
-import { CreateQuestData, parseQuestSnapshots, QuestFields, QuestRequiredSkill, QuestRewardData, QuestSnapshot, QuestStreakData } from '../models/quest.model';
+import { CreateQuestData, parseQuestSnapshots, QuestFields, QuestRequiredSkill, QuestRewardData, QuestSnapshot, QuestStreakData, serverQuestToSnapshot } from '../models/quest.model';
 import { Exercise, roundExp, Skill } from '../classes/skill.class';
 import { UserService } from './user.service';
 import { SkillService } from './skill.service';
+import { RestApiService } from './rest-api.service';
 import { parseUserFile } from '../models/user.model';
 import { hasCycle } from './graph.utils';
 
@@ -13,7 +16,7 @@ import { hasCycle } from './graph.utils';
 export class GraphService {
   #questsMap: Record<string, Quest> = {};
   #graph: Quest | undefined;
-  #zIndex = 1;
+  #z_index = 1;
   graph = signal<Quest | undefined>(undefined);
   readonly listVersion = signal(0);
   selectedQuestId = signal<string | null>(null);
@@ -23,10 +26,11 @@ export class GraphService {
   #storylineId?: string;
   private user = inject(UserService);
   private skillService = inject(SkillService);
+  private api = inject(RestApiService);
+  private router = inject(Router);
 
   constructor() {
     if (!this.skillService.skills().length) this.skillService.loadSkills();
-    this.#restoreActive();
     effect(() => {
       this.skillService.now();
       this.skillService.exerciseDone();
@@ -57,7 +61,7 @@ export class GraphService {
     quest.name = data.name;
     quest.description = data.description;
     if (data.priority !== undefined) quest.priority = data.priority;
-    this.#applyRequiredSkills(quest, data.requiredSkills);
+    this.#applyRequiredSkills(quest, data.required_skills);
     this.#applyStreak(quest, data.streak);
     this.#applyRewards(quest, data.rewards);
     if (data.pos_x !== undefined) quest.pos_x = data.pos_x;
@@ -80,23 +84,60 @@ export class GraphService {
       if (data.child) quest.removeChild(data.child.id);
       return QUEST_CYCLE_ERROR;
     }
-    quest.zIndex = this.#zIndex++;
-    this.#questsMap[quest.id] = quest;
-    if(isNewGraph) {
-      quest.isRoot = true;
-      this.#graph = quest;
-      this.graph.set(this.#graph);
-      this.#storylineId = crypto.randomUUID();
-    }
-    this.listVersion.update((version) => version + 1);
-    this.saveGraphToStorage();
+    if (data.parent) quest.removeParent(data.parent.id);
+    if (data.child) quest.removeChild(data.child.id);
+    this.#sendCreated(data, isNewGraph);
     return null;
+  }
+
+  // Сохранить квест на сервере и заменить поле ответом
+  #sendCreated(data: CreateQuestData, isNewGraph: boolean): void {
+    this.api.createQuest({
+      name: data.name,
+      description: data.description,
+      priority: data.priority,
+      required_skills: data.required_skills,
+      streak: data.streak,
+      rewards: data.rewards,
+      pos_x: data.pos_x,
+      pos_y: data.pos_y,
+      parent_id: data.parent?.id,
+      child_id: data.child?.id,
+      is_root: isNewGraph,
+      root_id: isNewGraph ? undefined : this.#storylineId,
+    }).subscribe({
+      next: (body) => {
+        this.#loadQuests((body.quests ?? []).map(serverQuestToSnapshot));
+        if (!isNewGraph) return;
+        const root = this.questsList.find((quest) => quest.is_root);
+        if (!root) return;
+        this.#storylineId = root.id;
+        void this.router.navigate(['/quest-tree'], {
+          queryParams: { root: root.id },
+          replaceUrl: true,
+        });
+      },
+      error: (error) => console.log('create quest', error),
+    });
+  }
+
+  // Записать координаты, которые вернул сервер
+  moveQuest(id: string, pos_x: number, pos_y: number) {
+    return this.api.moveQuest({ id, pos_x, pos_y }).pipe(
+      tap((body) => {
+        const quest = this.#questsMap[id];
+        if (!quest) return;
+        quest.pos_x = body.pos_x;
+        quest.pos_y = body.pos_y;
+        this.listVersion.update((version) => version + 1);
+      }),
+    );
   }
 
   // Отметить квест выполненным
   completeQuest(id: string): void {
     const quest = this.#questsMap[id];
-    if (!quest || quest.streak || quest.isCompleted || !quest.isAvailable) return;
+    if (!quest || quest.streak || quest.is_completed || !quest.isAvailable) return;
     quest.complete(true);
     this.listVersion.update((version) => version + 1);
     this.saveGraphToStorage();
@@ -106,7 +147,7 @@ export class GraphService {
   startStreak(id: string): void {
     const quest = this.#questsMap[id];
     if (!quest?.streak || quest.isStreakStarted || !quest.isAvailable) return;
-    quest.streak.startedAtTimestamp = Date.now();
+    quest.streak.started_at_timestamp = Date.now();
     this.listVersion.update((version) => version + 1);
     this.saveGraphToStorage();
     this.syncStreaks();
@@ -117,7 +158,7 @@ export class GraphService {
     const quest = this.#questsMap[id];
     if (!quest?.streak || !quest.isStreakSettled) return;
     quest.clearStreakResult();
-    quest.streak.startedAtTimestamp = Date.now();
+    quest.streak.started_at_timestamp = Date.now();
     this.listVersion.update((version) => version + 1);
     this.saveGraphToStorage();
     this.syncStreaks();
@@ -137,40 +178,53 @@ export class GraphService {
   // Забрать награду выполненного квеста
   takeReward(questId: string, rewardId: string): void {
     const quest = this.#questsMap[questId];
-    if (!quest?.rewardClaimable || !quest.takeReward(rewardId)) return;
-    this.skillService.persist();
-    this.listVersion.update((version) => version + 1);
-    this.saveGraphToStorage();
+    const reward = quest?.rewards.find((item) => item.id === rewardId);
+    if (!quest?.rewardClaimable || !reward || reward.is_taken) return;
+    const finish = () => {
+      reward.is_taken = true;
+      this.listVersion.update((version) => version + 1);
+    };
+    const gains = reward.is_exp
+      ? (reward.skills ?? []).map((item) => ({ skill_id: item.skill.id, experience: item.experience }))
+      : [];
+    if (!gains.length) {
+      finish();
+      return;
+    }
+    this.skillService.grantExperience(gains, finish);
   }
 
   // Снять выполнение квеста
   resetCompletedQuest(id: string): void {
     const quest = this.#questsMap[id];
-    if (!quest || !quest.isCompleted) return;
+    if (!quest || !quest.is_completed) return;
     quest.uncomplete();
     this.listVersion.update((version) => version + 1);
     this.saveGraphToStorage();
   }
 
-  updateQuest(id: string, data: QuestFields): void {
-    const quest = this.#questsMap[id];
-    if (!quest) return;
-
-    quest.name = data.name;
-    quest.description = data.description;
-    if (data.priority !== undefined) quest.priority = data.priority;
-    this.#applyRequiredSkills(quest, data.requiredSkills);
-    if (data.streak !== undefined) this.#applyStreak(quest, data.streak);
-    if (data.rewards !== undefined) this.#applyRewards(quest, data.rewards);
-    this.listVersion.update((version) => version + 1);
-    this.saveGraphToStorage();
-    this.syncStreaks();
+  updateQuest(id: string, data: QuestFields & { pos_x?: number; pos_y?: number }): void {
+    if (!this.#questsMap[id]) return;
+    this.api.updateQuest({
+      id,
+      name: data.name,
+      description: data.description,
+      priority: data.priority,
+      required_skills: data.required_skills,
+      streak: data.streak,
+      rewards: data.rewards,
+      pos_x: data.pos_x,
+      pos_y: data.pos_y,
+    }).subscribe({
+      next: (body) => this.#loadQuests((body.quests ?? []).map(serverQuestToSnapshot)),
+      error: (error) => console.log('update quest', error),
+    });
   }
 
-  linkQuests(childId: string, parentId: string): string | null {
-    const child = this.#questsMap[childId];
-    const parent = this.#questsMap[parentId];
-    if (!child || !parent || child.getParentById(parentId)) return null;
+  linkQuests(child_id: string, parent_id: string): string | null {
+    const child = this.#questsMap[child_id];
+    const parent = this.#questsMap[parent_id];
+    if (!child || !parent || child.getParentById(parent_id)) return null;
 
     const cyclicBefore = hasCycle(this.questsList);
     const error = child.addParent(parent);
@@ -180,38 +234,25 @@ export class GraphService {
       return QUEST_CYCLE_ERROR;
     }
 
-    this.listVersion.update((version) => version + 1);
-    this.saveGraphToStorage();
+    child.removeParent(parent.id);
+    this.api.linkQuests({ child_id, parent_id }).subscribe({
+      next: (body) => this.#loadQuests((body.quests ?? []).map(serverQuestToSnapshot)),
+      error: (error) => console.log('link quest', error),
+    });
     return null;
   }
 
   removeQuest(id: string): void {
     const quest = this.#questsMap[id];
     const root = this.#graph;
-    if (!quest || !root || quest.isRoot || quest.id === root.id) return;
+    if (!quest || !root || quest.is_root || quest.id === root.id) return;
 
-    const freed = [...quest.children].filter((child) =>
-      child.parents.every((parent) => parent.id === quest.id),
-    );
-
-    [...quest.parents].forEach((parent) => quest.removeParent(parent.id));
-    [...quest.children].forEach((child) => quest.removeChild(child.id));
-    delete this.#questsMap[id];
-
-    for (const child of freed) {
-      if (child.id === root.id || child.isRoot || child.parents.length > 0) continue;
-      child.addParent(root);
-    }
-
-    if (this.#graph?.id === id) {
-      this.#graph = this.questsList[0];
-      this.graph.set(this.#graph);
-    }
-    if (this.selectedQuestId() === id) {
-      this.selectedQuestId.set(null);
-    }
-    this.listVersion.update((version) => version + 1);
-    this.saveGraphToStorage();
+    this.api.deleteQuest(id).subscribe({
+      next: (body) => {
+        this.#loadQuests((body.quests ?? []).map(serverQuestToSnapshot));
+      },
+      error: (error) => console.log('delete quest', error),
+    });
   }
 
   createEmptyQuest(){
@@ -226,40 +267,40 @@ export class GraphService {
     copy.name = quest.name;
     copy.description = quest.description;
     copy.priority = quest.priority;
-    copy.requiredSkills = quest.requiredSkills.map((item) => ({ skill: item.skill, level: item.level }));
+    copy.required_skills = quest.required_skills.map((item) => ({ skill: item.skill, level: item.level }));
     this.#questsMap[copy.id] = copy;
     return copy;
   }
 
-  // Открыть сохранённую сюжетную линию
+  // Открыть проект: квесты этого корня, вместе с ним самим
   openStoryline(id: string): void {
-    const storyline = this.user.storylines().find((item) => item.id === id);
-    if (!storyline) return;
+    const switching = this.#storylineId !== id;
     this.#storylineId = id;
-    this.#loadQuests(storyline.quests);
-    this.user.activate(id);
+    if (switching) this.#loadQuests([]);
+    this.api.quests(id).subscribe({
+      next: (body) => {
+        if (this.#storylineId !== id) return;
+        this.#loadQuests((body.quests ?? []).map(serverQuestToSnapshot));
+      },
+      error: (error) => console.log('quests', error),
+    });
   }
 
   // Открыть редактор без проекта
   openEmpty(): void {
     this.#storylineId = undefined;
     this.#loadQuests([]);
-    this.user.clearActive();
   }
 
-  // Удалить сюжетную линию
+  // Снять открытый проект, если удалили именно его
   removeStoryline(id: string): void {
-    this.user.removeStoryline(id);
     if (this.#storylineId !== id) return;
     this.#storylineId = undefined;
     this.#loadQuests([]);
   }
 
-  saveGraphToStorage(){
-    if (!this.#graph) return;
-    if (!this.#storylineId) this.#storylineId = crypto.randomUUID();
-    this.user.upsert(this.#storylineId, this.createGraphSnapshot());
-  }
+  // Квесты хранятся на сервере
+  saveGraphToStorage() {}
 
   graphFileName(): string {
     return 'user.gm';
@@ -302,23 +343,25 @@ export class GraphService {
 
   // Поставить квесты на поле
   #loadQuests(snapshot: QuestSnapshot[]): void {
+    const selected = this.selectedQuestId();
     this.#questsMap = {};
     this.selectedQuestId.set(null);
     this.focusRequest.set(null);
     if (snapshot.length === 0) {
       this.#graph = undefined;
       this.graph.set(undefined);
-      this.#zIndex = 1;
+      this.#z_index = 1;
       this.listVersion.update((version) => version + 1);
       return;
     }
     this.extractGraphFromSnapshot(snapshot);
     this.syncStreaks();
-    const root = this.questsList.find((quest) => quest.isRoot) ?? this.questsList[0];
+    const root = this.questsList.find((quest) => quest.is_root) ?? this.questsList[0];
     this.#graph = root;
     this.graph.set(root);
-    const maxZ = this.questsList.reduce((max, quest) => Math.max(max, quest.zIndex), 0);
-    this.#zIndex = maxZ + 1;
+    const maxZ = this.questsList.reduce((max, quest) => Math.max(max, quest.z_index), 0);
+    this.#z_index = maxZ + 1;
+    if (selected && this.#questsMap[selected]) this.selectedQuestId.set(selected);
     this.listVersion.update((version) => version + 1);
   }
 
@@ -327,7 +370,7 @@ export class GraphService {
   }
 
   #applyRequiredSkills(quest: Quest, required: QuestRequiredSkill[] | null | undefined): void {
-    quest.requiredSkills = this.#resolveRequiredSkills(required ?? []);
+    quest.required_skills = this.#resolveRequiredSkills(required ?? []);
   }
 
   // Название и описание награды опытом
@@ -352,11 +395,11 @@ export class GraphService {
           name: item.name,
           description: item.description,
           is_exp: false,
-          isTaken: !!item.isTaken,
+          is_taken: !!item.is_taken,
         }];
       }
       const skills = (item.skills ?? []).flatMap((row) => {
-        const skill = this.skillService.skills().find((entry) => entry.id === row.skillId);
+        const skill = this.skillService.skills().find((entry) => entry.id === row.skill_id);
         return skill ? [{ skill, experience: row.experience }] : [];
       });
       if (!skills.length) return [];
@@ -366,7 +409,7 @@ export class GraphService {
         name: copy.name,
         description: copy.description,
         is_exp: true,
-        isTaken: !!item.isTaken,
+        is_taken: !!item.is_taken,
         skills,
       }];
     });
@@ -379,26 +422,26 @@ export class GraphService {
       if (!keepResult) quest.clearStreakResult();
       return;
     }
-    const exercise = this.#findExercise(data.exerciseId);
+    const exercise = this.#findExercise(data.exercise_id);
     if (!exercise) {
       quest.streak = null;
       if (!keepResult) quest.clearStreakResult();
       return;
     }
-    const startedAt = data.startedAt ?? 0;
+    const started_at_timestamp = data.started_at_timestamp ?? 0;
     const previous = quest.streak;
     const same = !!previous
       && previous.exercise?.id === exercise.id
-      && previous.startedAtTimestamp === startedAt
-      && previous.durationDays === data.durationDays
-      && previous.mustBeDonePerDay === data.mustBeDonePerDay
-      && previous.mustBeDoneCount === data.mustBeDoneCount;
+      && previous.started_at_timestamp === started_at_timestamp
+      && previous.duration_days === data.duration_days
+      && previous.must_be_done_per_day === data.must_be_done_per_day
+      && previous.must_be_done_count === data.must_be_done_count;
     quest.streak = new Streak(
       exercise,
-      startedAt,
-      data.durationDays,
-      data.mustBeDoneCount,
-      data.mustBeDonePerDay,
+      started_at_timestamp,
+      data.duration_days,
+      data.must_be_done_count,
+      data.must_be_done_per_day,
     );
     if (!keepResult && !same) quest.clearStreakResult();
   }
@@ -413,7 +456,7 @@ export class GraphService {
 
   #resolveRequiredSkills(required: QuestRequiredSkill[]): { skill: Skill; level: number }[] {
     return required.flatMap((item) => {
-      const skill = this.skillService.skills().find((entry) => entry.id === item.skillId);
+      const skill = this.skillService.skills().find((entry) => entry.id === item.skill_id);
       return skill ? [{ skill, level: item.level }] : [];
     });
   }
@@ -426,23 +469,23 @@ export class GraphService {
       quest.description = snapshot.description;
       quest.pos_x = snapshot.pos_x;
       quest.pos_y = snapshot.pos_y;
-      quest.zIndex = snapshot.zIndex;
+      quest.z_index = snapshot.z_index;
       quest.layer = snapshot.layer;
-      quest.isRoot = snapshot.isRoot;
+      quest.is_root = snapshot.is_root;
       if (snapshot.priority !== undefined) quest.priority = snapshot.priority;
-      if (snapshot.isCompleted) quest.complete();
-      const required = snapshot.requiredSkills ?? (snapshot.requiredSkill ? [snapshot.requiredSkill] : []);
-      quest.requiredSkills = this.#resolveRequiredSkills(required);
+      if (snapshot.is_completed) quest.complete();
+      const required = snapshot.required_skills ?? (snapshot.required_skill ? [snapshot.required_skill] : []);
+      quest.required_skills = this.#resolveRequiredSkills(required);
       this.#applyStreak(quest, snapshot.streak, true);
       this.#applyRewards(quest, snapshot.rewards);
-      if (snapshot.streakFailed) quest.streakFailed = true;
+      if (snapshot.streak_failed) quest.streak_failed = true;
       this.#questsMap[quest.id] = quest;
     });
     snapshot.forEach(snapshot => {
       const quest = this.#questsMap[snapshot.id];
       if(quest){
-        quest.parents = snapshot.parents?.map(parentId => this.#questsMap[parentId]) || [];
-        quest.children = snapshot.children?.map(childId => this.#questsMap[childId]) || [];
+        quest.parents = snapshot.parents?.map(parent_id => this.#questsMap[parent_id]) || [];
+        quest.children = snapshot.children?.map(child_id => this.#questsMap[child_id]) || [];
       }
     });
     return this.#questsMap[snapshot[0].id];

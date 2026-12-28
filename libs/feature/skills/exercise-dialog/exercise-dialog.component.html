@@ -56,8 +56,8 @@
 
       <div class="field">
         <label class="field__label" for="exercise-max-level">Максимальный уровень</label>
-        @let maxLevelError = exerciseForm.limitEnabled().value() && exerciseForm.maxLevel().touched() && (exerciseForm.maxLevel().getError('required') || exerciseForm.maxLevel().getError('integer') || exerciseForm.maxLevel().getError('min') || exerciseForm.maxLevel().getError('parse'));
-        <input id="exercise-max-level" class="control" type="number" step="1" [class.control_error]="maxLevelError" [formField]="exerciseForm.maxLevel" />
+        @let maxLevelError = exerciseForm.limitEnabled().value() && exerciseForm.max_level().touched() && (exerciseForm.max_level().getError('required') || exerciseForm.max_level().getError('integer') || exerciseForm.max_level().getError('min') || exerciseForm.max_level().getError('parse'));
+        <input id="exercise-max-level" class="control" type="number" step="1" [class.control_error]="maxLevelError" [formField]="exerciseForm.max_level" />
         @if (maxLevelError) {
           <span class="field__error">{{ maxLevelError.message || 'Введите число' }}</span>
         }

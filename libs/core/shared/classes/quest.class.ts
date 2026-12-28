@@ -37,24 +37,24 @@ export interface Reward {
   is_exp: boolean;
   description: string;
   skills?: { skill: Skill; experience: number }[];
-  isTaken: boolean;
+  is_taken: boolean;
 }
 
 export class Streak {
   #id: string = '';
   #exercise: Exercise | null = null;
-  #startedAtTimestamp: number = 0;
-  #durationDays: number = 0;
-  #mustBeDoneCount: number = 0;
-  #mustBeDonePerDay: number = 1;
+  #started_at_timestamp: number = 0;
+  #duration_days: number = 0;
+  #must_be_done_count: number = 0;
+  #must_be_done_per_day: number = 1;
 
-  constructor(exercise: Exercise, startedAtTimestamp: number, durationDays: number, mustBeDoneCount?: number, mustBeDonePerDay?: number) {
+  constructor(exercise: Exercise, started_at_timestamp: number, duration_days: number, must_be_done_count?: number, must_be_done_per_day?: number) {
     this.#id = crypto.randomUUID();
     this.#exercise = exercise;
-    this.#startedAtTimestamp = startedAtTimestamp;
-    this.#durationDays = durationDays;
-    this.#mustBeDoneCount = mustBeDoneCount || this.#durationDays;
-    this.#mustBeDonePerDay = mustBeDonePerDay || 1;
+    this.#started_at_timestamp = started_at_timestamp;
+    this.#duration_days = duration_days;
+    this.#must_be_done_count = must_be_done_count || this.#duration_days;
+    this.#must_be_done_per_day = must_be_done_per_day || 1;
   }
 
   get id(): string {
@@ -70,40 +70,40 @@ export class Streak {
     this.#exercise = exercise;
   }
 
-  get startedAtTimestamp(): number {
-    return this.#startedAtTimestamp;
+  get started_at_timestamp(): number {
+    return this.#started_at_timestamp;
   }
 
 
-  set startedAtTimestamp(startedAtTimestamp: number) {
-    this.#startedAtTimestamp = startedAtTimestamp;
+  set started_at_timestamp(started_at_timestamp: number) {
+    this.#started_at_timestamp = started_at_timestamp;
   }
 
-  get durationDays(): number {
-    return this.#durationDays;
+  get duration_days(): number {
+    return this.#duration_days;
   }
 
-  get mustBeDoneCount(): number {
-    return this.#mustBeDoneCount;
+  get must_be_done_count(): number {
+    return this.#must_be_done_count;
   }
 
-  get mustBeDonePerDay(): number {
-    return this.#mustBeDonePerDay;
+  get must_be_done_per_day(): number {
+    return this.#must_be_done_per_day;
   }
 
-  set mustBeDoneCount(mustBeDoneCount: number) {
-    this.#mustBeDoneCount = mustBeDoneCount;
+  set must_be_done_count(must_be_done_count: number) {
+    this.#must_be_done_count = must_be_done_count;
   }
 
-  set mustBeDonePerDay(mustBeDonePerDay: number) {
-    this.#mustBeDonePerDay = mustBeDonePerDay;
+  set must_be_done_per_day(must_be_done_per_day: number) {
+    this.#must_be_done_per_day = must_be_done_per_day;
   }
 
   // Дни всего срока, включая ещё не наступившие
   getStreakDays(): StreakDay[] {
-    if (!this.#exercise || this.#startedAtTimestamp <= 0) return [];
+    if (!this.#exercise || this.#started_at_timestamp <= 0) return [];
     const today = startOfLocalDay(Date.now());
-    const start = startOfLocalDay(this.#startedAtTimestamp);
+    const start = startOfLocalDay(this.#started_at_timestamp);
     if (start > today) return [];
 
     const doneByDay = new Map<number, number>();
@@ -115,7 +115,7 @@ export class Streak {
 
     const streakDays: StreakDay[] = [];
     const lastDay = new Date(start);
-    lastDay.setDate(lastDay.getDate() + Math.max(this.#durationDays, 1) - 1);
+    lastDay.setDate(lastDay.getDate() + Math.max(this.#duration_days, 1) - 1);
     const end = lastDay.getTime();
     const cursor = new Date(start);
     while (cursor.getTime() <= end) {
@@ -124,8 +124,8 @@ export class Streak {
       streakDays.push({
         date_ms,
         done_count,
-        must_be_done: this.#mustBeDonePerDay,
-        was_done: done_count >= this.#mustBeDonePerDay,
+        must_be_done: this.#must_be_done_per_day,
+        was_done: done_count >= this.#must_be_done_per_day,
       });
       cursor.setDate(cursor.getDate() + 1);
     }
@@ -135,15 +135,15 @@ export class Streak {
   isStreakCompleted(): boolean {
     const streakDays = this.getStreakDays();
     const completedDays = streakDays.filter(day => day.was_done).length;
-    return completedDays >= this.#mustBeDoneCount;
+    return completedDays >= this.#must_be_done_count;
   }
 
   // Срок серии уже прошёл
   isOver(): boolean {
-    if (this.#startedAtTimestamp <= 0) return false;
-    const start = startOfLocalDay(this.#startedAtTimestamp);
+    if (this.#started_at_timestamp <= 0) return false;
+    const start = startOfLocalDay(this.#started_at_timestamp);
     const end = new Date(start);
-    end.setDate(end.getDate() + Math.max(this.#durationDays, 1) - 1);
+    end.setDate(end.getDate() + Math.max(this.#duration_days, 1) - 1);
     return startOfLocalDay(Date.now()) > end.getTime();
   }
 
@@ -157,27 +157,23 @@ export class Quest {
   #pos_y: number = 0;
   #name: string = '';
   #description: string = '';
-  #isCompleted: boolean = false;
+  #is_completed: boolean = false;
   #pressedAt?: number;
   #layer: number | null = 0; // null - квест вне графа
-  #isRoot: boolean = false;
-  #zIndex: number = 0;
-  #requiredSkills: { skill: Skill; level: number }[] = [];
+  #is_root: boolean = false;
+  #z_index: number = 0;
+  #required_skills: { skill: Skill; level: number }[] = [];
   #priority: QuestPriority = QuestPriority.Common;
   #streak: Streak | null = null;
-  #streakFailed = false;
+  #streak_failed = false;
   #rewards: Reward[] = [];
 
-  constructor() {
-    this.#id = crypto.randomUUID();
+  get is_root(): boolean{
+    return this.#is_root;
   }
 
-  get isRoot(): boolean{
-    return this.#isRoot;
-  }
-
-  set isRoot(isRoot: boolean){
-    this.#isRoot = isRoot;
+  set is_root(is_root: boolean){
+    this.#is_root = is_root;
   }
 
   get parents(): Quest[] {
@@ -244,12 +240,12 @@ export class Quest {
     this.#pos_y = pos_y;
   }
 
-  get zIndex(): number{
-    return this.#zIndex;
+  get z_index(): number{
+    return this.#z_index;
   }
 
-  set zIndex(zIndex: number){
-    this.#zIndex = zIndex;
+  set z_index(z_index: number){
+    this.#z_index = z_index;
   }
 
   get priority(): QuestPriority{
@@ -268,12 +264,12 @@ export class Quest {
     this.#streak = streak;
   }
 
-  get requiredSkills(): { skill: Skill; level: number }[] {
-    return this.#requiredSkills;
+  get required_skills(): { skill: Skill; level: number }[] {
+    return this.#required_skills;
   }
 
-  set requiredSkills(skills: { skill: Skill; level: number }[]) {
-    this.#requiredSkills = skills;
+  set required_skills(skills: { skill: Skill; level: number }[]) {
+    this.#required_skills = skills;
   }
 
   get rewards(): Reward[] {
@@ -299,8 +295,8 @@ export class Quest {
   // Забрать награду один раз
   takeReward(id: string): boolean {
     const reward = this.#rewards.find(reward => reward.id === id);
-    if (!reward || reward.isTaken) return false;
-    reward.isTaken = true;
+    if (!reward || reward.is_taken) return false;
+    reward.is_taken = true;
     if (reward.is_exp) {
       reward.skills?.forEach(skill => {
         skill.skill.addExperience(skill.experience);
@@ -309,13 +305,13 @@ export class Quest {
     return true;
   }
 
-  get isCompleted(): boolean{
-    return this.#isCompleted;
+  get is_completed(): boolean{
+    return this.#is_completed;
   }
 
   // Награду можно забрать после выполнения
   get rewardClaimable(): boolean {
-    return this.#streak ? this.isStreakSuccess : this.#isCompleted;
+    return this.#streak ? this.isStreakSuccess : this.#is_completed;
   }
 
   get pressedAt(): number | undefined {
@@ -327,23 +323,23 @@ export class Quest {
   }
 
   get isStreakStarted(): boolean {
-    return this.#streak ? this.#streak.startedAtTimestamp > 0 : false;
+    return this.#streak ? this.#streak.started_at_timestamp > 0 : false;
   }
 
-  get streakFailed(): boolean {
-    return this.#streakFailed;
+  get streak_failed(): boolean {
+    return this.#streak_failed;
   }
 
-  set streakFailed(streakFailed: boolean) {
-    this.#streakFailed = streakFailed;
+  set streak_failed(streak_failed: boolean) {
+    this.#streak_failed = streak_failed;
   }
 
   get isStreakSuccess(): boolean {
-    return !!this.#streak && this.#isCompleted && !this.#streakFailed;
+    return !!this.#streak && this.#is_completed && !this.#streak_failed;
   }
 
   get isStreakFailed(): boolean {
-    return !!this.#streak && this.#streakFailed;
+    return !!this.#streak && this.#streak_failed;
   }
 
   get isStreakSettled(): boolean {
@@ -352,7 +348,7 @@ export class Quest {
 
   // Серия не закрывает путь к следующему квесту
   get opensPath(): boolean {
-    return this.#isCompleted || this.#streak != null;
+    return this.#is_completed || this.#streak != null;
   }
 
   // Успех или провал серии. Оба исхода помечают квест выполненным
@@ -364,7 +360,7 @@ export class Quest {
       return true;
     }
     if (streak.isOver()) {
-      this.#streakFailed = true;
+      this.#streak_failed = true;
       this.complete(false);
       return true;
     }
@@ -374,12 +370,12 @@ export class Quest {
   // Снять итог серии перед новым заходом
   clearStreakResult(): void {
     this.uncomplete();
-    this.#streakFailed = false;
+    this.#streak_failed = false;
   }
 
   // Отметить выполненным. mark — только что нажали, стрелка подождёт вмятину
   complete(mark = false){
-    this.#isCompleted = true;
+    this.#is_completed = true;
     if (mark) this.#pressedAt = Date.now();
   }
 
@@ -388,7 +384,7 @@ export class Quest {
    * */
   get isAvailable(){
     const childrenDone = this.#children.every((child) => child.opensPath);
-    const skillsReady = this.#requiredSkills.every((item) => item.skill.score >= item.level);
+    const skillsReady = this.#required_skills.every((item) => item.skill.score >= item.level);
     return childrenDone && skillsReady;
   }
 
@@ -438,7 +434,7 @@ export class Quest {
 
   // Снять выполнение
   uncomplete(){
-    this.#isCompleted = false;
+    this.#is_completed = false;
     this.#pressedAt = undefined;
   }
 
@@ -451,14 +447,14 @@ export class Quest {
       children: this.#children.map(child => child.id),
       pos_x: this.#pos_x,
       pos_y: this.#pos_y,
-      zIndex: this.#zIndex,
+      z_index: this.#z_index,
       layer: this.#layer,
-      isRoot: this.#isRoot,
-      isCompleted: this.#isCompleted || undefined,
-      streakFailed: this.#streakFailed || undefined,
+      is_root: this.#is_root,
+      is_completed: this.#is_completed || undefined,
+      streak_failed: this.#streak_failed || undefined,
       priority: this.#priority,
-      requiredSkills: this.#requiredSkills.length
-        ? this.#requiredSkills.map((item) => ({ skillId: item.skill.id, level: item.level }))
+      required_skills: this.#required_skills.length
+        ? this.#required_skills.map((item) => ({ skill_id: item.skill.id, level: item.level }))
         : undefined,
       rewards: this.#rewards.length
         ? this.#rewards.map((reward) => ({
@@ -466,16 +462,16 @@ export class Quest {
           name: reward.name,
           description: reward.description,
           is_exp: reward.is_exp,
-          isTaken: reward.isTaken || undefined,
-          skills: reward.skills?.map((item) => ({ skillId: item.skill.id, experience: item.experience })),
+          is_taken: reward.is_taken || undefined,
+          skills: reward.skills?.map((item) => ({ skill_id: item.skill.id, experience: item.experience })),
         }))
         : undefined,
       streak: this.#streak?.exercise ? {
-        exerciseId: this.#streak.exercise.id,
-        startedAt: this.#streak.startedAtTimestamp,
-        durationDays: this.#streak.durationDays,
-        mustBeDonePerDay: this.#streak.mustBeDonePerDay,
-        mustBeDoneCount: this.#streak.mustBeDoneCount,
+        exercise_id: this.#streak.exercise.id,
+        started_at_timestamp: this.#streak.started_at_timestamp,
+        duration_days: this.#streak.duration_days,
+        must_be_done_per_day: this.#streak.must_be_done_per_day,
+        must_be_done_count: this.#streak.must_be_done_count,
       } : undefined,
     };
   }

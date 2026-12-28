@@ -26,7 +26,7 @@ export class StreakChainComponent {
     this.skillService.now();
     this.skillService.exerciseDone();
     const quest = this.quest();
-    const goal = quest.streak?.mustBeDoneCount ?? 0;
+    const goal = quest.streak?.must_be_done_count ?? 0;
     const today = startOfLocalDay(this.skillService.now());
     let won = 0;
     return quest.streakDays.map((day): StreakMark => {
@@ -44,7 +44,7 @@ export class StreakChainComponent {
   // Успешные дни из нужного числа
   readonly progress = computed(() => {
     const done = this.marks().filter((mark) => mark.tone === 'done').length;
-    const goal = this.quest().streak?.mustBeDoneCount ?? 0;
+    const goal = this.quest().streak?.must_be_done_count ?? 0;
     return `${done}/${goal}`;
   });
 }

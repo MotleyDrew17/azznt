@@ -33,7 +33,7 @@ export interface EditorDialogData extends CreateQuestData {
 
 interface SkillDraft {
   key: string;
-  skillId: string | null;
+  skill_id: string | null;
   level: number;
 }
 
@@ -41,7 +41,7 @@ type RewardKind = 'custom' | 'exp';
 
 interface RewardSkillDraft {
   key: string;
-  skillId: string | null;
+  skill_id: string | null;
   experience: number;
 }
 
@@ -52,7 +52,7 @@ interface RewardDraft {
   name: string;
   description: string;
   skills: RewardSkillDraft[];
-  isTaken: boolean;
+  is_taken: boolean;
 }
 
 function positiveInt(value: number): boolean {
@@ -89,9 +89,9 @@ export class EditorDialogComponent {
   requireSkill = signal(false);
   skillDrafts = signal<SkillDraft[]>([]);
   streakOn = signal(false);
-  exerciseId = signal<string | null>(null);
+  exercise_id = signal<string | null>(null);
   exerciseQuery = signal('');
-  durationDays = signal(1);
+  duration_days = signal(1);
   perDay = signal(1);
   successDays = signal(1);
   rewardOn = signal(false);
@@ -102,7 +102,7 @@ export class EditorDialogComponent {
     if (!this.requireSkill()) return false;
     const rows = this.skillDrafts();
     if (!rows.length) return true;
-    return rows.some((row) => !row.skillId || !Number.isInteger(row.level) || row.level < 1);
+    return rows.some((row) => !row.skill_id || !Number.isInteger(row.level) || row.level < 1);
   });
   readonly skillError = computed(() => {
     if (!this.requireSkill() || !this.skillDrafts().length || !this.skillInvalid()) return '';
@@ -118,16 +118,16 @@ export class EditorDialogComponent {
   ));
   readonly streakInvalid = computed(() => {
     if (!this.streakOn()) return false;
-    return !this.exerciseId()
-      || !positiveInt(this.durationDays())
+    return !this.exercise_id()
+      || !positiveInt(this.duration_days())
       || !positiveInt(this.perDay())
       || !positiveInt(this.successDays())
-      || this.successDays() > this.durationDays();
+      || this.successDays() > this.duration_days();
   });
   readonly streakError = computed(() => {
     if (!this.streakOn() || !this.streakInvalid()) return '';
-    if (!this.exerciseId()) return 'Выберите упражнение';
-    if (!positiveInt(this.durationDays()) || !positiveInt(this.perDay()) || !positiveInt(this.successDays())) {
+    if (!this.exercise_id()) return 'Выберите упражнение';
+    if (!positiveInt(this.duration_days()) || !positiveInt(this.perDay()) || !positiveInt(this.successDays())) {
       return 'Укажите целые числа больше нуля';
     }
     return 'Успешных дней не может быть больше длительности';
@@ -138,7 +138,7 @@ export class EditorDialogComponent {
     if (!rewards.length) return true;
     return rewards.some((reward) => reward.kind === 'custom'
       ? !reward.name.trim() || !reward.description.trim()
-      : !reward.skills.length || reward.skills.some((row) => !row.skillId || !positiveInt(row.experience)));
+      : !reward.skills.length || reward.skills.some((row) => !row.skill_id || !positiveInt(row.experience)));
   });
   readonly rewardError = computed(() => {
     if (!this.rewardOn() || !this.rewardInvalid()) return '';
@@ -158,9 +158,9 @@ export class EditorDialogComponent {
   constructor() {
     if (!this.skillService.skills().length) this.skillService.loadSkills();
     const quest = this.data.id ? this.graphService.getQuestById(this.data.id) : undefined;
-    this.skillDrafts.set((quest?.requiredSkills ?? []).map((item) => ({
+    this.skillDrafts.set((quest?.required_skills ?? []).map((item) => ({
       key: crypto.randomUUID(),
-      skillId: item.skill.id,
+      skill_id: item.skill.id,
       level: item.level,
     })));
     this.requireSkill.set(this.skillDrafts().length > 0);
@@ -168,14 +168,14 @@ export class EditorDialogComponent {
     const exercise = streak?.exercise;
     if (streak && exercise) {
       this.streakOn.set(true);
-      this.exerciseId.set(exercise.id);
+      this.exercise_id.set(exercise.id);
       const skillName = this.skills().find((skill) => skill.getExercise(exercise.id))?.name;
       const exerciseName = exercise.name.trim() || 'Без названия';
       this.exerciseQuery.set(skillName ? `${exerciseName} (${skillName})` : exerciseName);
-      this.durationDays.set(streak.durationDays);
-      this.perDay.set(streak.mustBeDonePerDay);
-      this.successDays.set(streak.mustBeDoneCount);
-      this.streakStartedAt = streak.startedAtTimestamp;
+      this.duration_days.set(streak.duration_days);
+      this.perDay.set(streak.must_be_done_per_day);
+      this.successDays.set(streak.must_be_done_count);
+      this.streakStartedAt = streak.started_at_timestamp;
     }
     this.rewardDrafts.set((quest?.rewards ?? []).map((reward) => ({
       key: crypto.randomUUID(),
@@ -183,19 +183,19 @@ export class EditorDialogComponent {
       kind: reward.is_exp ? 'exp' : 'custom',
       name: reward.is_exp ? '' : reward.name,
       description: reward.is_exp ? '' : reward.description,
-      isTaken: reward.isTaken,
+      is_taken: reward.is_taken,
       skills: (reward.skills ?? []).map((item) => ({
         key: crypto.randomUUID(),
-        skillId: item.skill.id,
+        skill_id: item.skill.id,
         experience: item.experience,
       })),
     })));
     this.rewardOn.set(this.rewardDrafts().length > 0);
     effect(() => {
-      const id = this.exerciseId();
+      const id = this.exercise_id();
       if (!id || !this.streakOn()) return;
       const label = this.exerciseOptions().find((option) => option.id === id)?.label;
-      if (label !== this.exerciseQuery().trim()) this.exerciseId.set(null);
+      if (label !== this.exerciseQuery().trim()) this.exercise_id.set(null);
     });
   }
 
@@ -224,16 +224,16 @@ export class EditorDialogComponent {
 
   // Навыки, которые ещё можно выбрать в этой строке
   skillOptions(row: SkillDraft): string[] {
-    const taken = new Set(this.skillDrafts().filter((item) => item.key !== row.key && item.skillId).map((item) => item.skillId));
+    const taken = new Set(this.skillDrafts().filter((item) => item.key !== row.key && item.skill_id).map((item) => item.skill_id));
     return this.skills()
-      .filter((skill) => skill.id === row.skillId || !taken.has(skill.id))
+      .filter((skill) => skill.id === row.skill_id || !taken.has(skill.id))
       .map((skill) => skill.name);
   }
 
   // Название выбранного навыка
   skillLabel(row: SkillDraft): string | null {
-    if (!row.skillId) return null;
-    return this.skills().find((skill) => skill.id === row.skillId)?.name ?? null;
+    if (!row.skill_id) return null;
+    return this.skills().find((skill) => skill.id === row.skill_id)?.name ?? null;
   }
 
   // Уровень не задан
@@ -243,7 +243,7 @@ export class EditorDialogComponent {
 
   // Пустая строка навыка
   addSkill(): void {
-    this.skillDrafts.update((rows) => [...rows, { key: crypto.randomUUID(), skillId: null, level: 1 }]);
+    this.skillDrafts.update((rows) => [...rows, { key: crypto.randomUUID(), skill_id: null, level: 1 }]);
   }
 
   // Удалить строку навыка
@@ -253,10 +253,10 @@ export class EditorDialogComponent {
 
   // Выбрать навык в строке
   setSkill(key: string, name: string): void {
-    const taken = new Set(this.skillDrafts().filter((row) => row.key !== key).map((row) => row.skillId));
+    const taken = new Set(this.skillDrafts().filter((row) => row.key !== key).map((row) => row.skill_id));
     const skill = this.skills().find((item) => item.name === name && !taken.has(item.id));
     if (!skill) return;
-    this.skillDrafts.update((rows) => rows.map((row) => row.key === key ? { ...row, skillId: skill.id } : row));
+    this.skillDrafts.update((rows) => rows.map((row) => row.key === key ? { ...row, skill_id: skill.id } : row));
   }
 
   // Уровень навыка в строке
@@ -272,7 +272,7 @@ export class EditorDialogComponent {
     const target = event.target;
     if (!(target instanceof HTMLInputElement)) return;
     const value = Number(target.value);
-    if (field === 'duration') this.durationDays.set(value);
+    if (field === 'duration') this.duration_days.set(value);
     else if (field === 'perDay') this.perDay.set(value);
     else this.successDays.set(value);
   }
@@ -298,7 +298,7 @@ export class EditorDialogComponent {
     this.rewardDrafts.update((rows) => rows.map((row) => {
       if (row.key !== key) return row;
       const skills = kind === 'exp' && !row.skills.length
-        ? [{ key: crypto.randomUUID(), skillId: null, experience: 1 }]
+        ? [{ key: crypto.randomUUID(), skill_id: null, experience: 1 }]
         : row.skills;
       return { ...row, kind, skills };
     }));
@@ -321,7 +321,7 @@ export class EditorDialogComponent {
       name: '',
       description: '',
       skills: [],
-      isTaken: false,
+      is_taken: false,
     }]);
   }
 
@@ -332,15 +332,15 @@ export class EditorDialogComponent {
 
   // Навыки, которые ещё можно выбрать в награде
   rewardSkillOptions(reward: RewardDraft, row: RewardSkillDraft): string[] {
-    const taken = new Set(reward.skills.filter((item) => item.key !== row.key && item.skillId).map((item) => item.skillId));
+    const taken = new Set(reward.skills.filter((item) => item.key !== row.key && item.skill_id).map((item) => item.skill_id));
     return this.skills()
-      .filter((skill) => skill.id === row.skillId || !taken.has(skill.id))
+      .filter((skill) => skill.id === row.skill_id || !taken.has(skill.id))
       .map((skill) => skill.name);
   }
 
   rewardSkillLabel(row: RewardSkillDraft): string | null {
-    if (!row.skillId) return null;
-    return this.skills().find((skill) => skill.id === row.skillId)?.name ?? null;
+    if (!row.skill_id) return null;
+    return this.skills().find((skill) => skill.id === row.skill_id)?.name ?? null;
   }
 
   // Можно ли добавить ещё навык в награду
@@ -351,7 +351,7 @@ export class EditorDialogComponent {
   // Строка навыка в награде опытом
   addRewardSkill(rewardKey: string): void {
     this.rewardDrafts.update((rows) => rows.map((row) => row.key === rewardKey
-      ? { ...row, skills: [...row.skills, { key: crypto.randomUUID(), skillId: null, experience: 1 }] }
+      ? { ...row, skills: [...row.skills, { key: crypto.randomUUID(), skill_id: null, experience: 1 }] }
       : row));
   }
 
@@ -366,11 +366,11 @@ export class EditorDialogComponent {
   setRewardSkill(rewardKey: string, skillKey: string, name: string): void {
     const reward = this.rewardDrafts().find((row) => row.key === rewardKey);
     if (!reward) return;
-    const taken = new Set(reward.skills.filter((row) => row.key !== skillKey).map((row) => row.skillId));
+    const taken = new Set(reward.skills.filter((row) => row.key !== skillKey).map((row) => row.skill_id));
     const skill = this.skills().find((item) => item.name === name && !taken.has(item.id));
     if (!skill) return;
     this.rewardDrafts.update((rows) => rows.map((row) => row.key === rewardKey
-      ? { ...row, skills: row.skills.map((item) => item.key === skillKey ? { ...item, skillId: skill.id } : item) }
+      ? { ...row, skills: row.skills.map((item) => item.key === skillKey ? { ...item, skill_id: skill.id } : item) }
       : row));
   }
 
@@ -438,7 +438,7 @@ export class EditorDialogComponent {
       name: this.storylineForm.name().value(),
       description: this.storylineForm.description().value(),
       priority: this.priority(),
-      requiredSkills: this.#requiredSkills(),
+      required_skills: this.#required_skills(),
       streak: this.#streakData(),
       rewards: this.#rewardData(),
       pos_x: this.data.pos_x,
@@ -448,14 +448,14 @@ export class EditorDialogComponent {
 
   // Серия, если чекбокс включён
   #streakData(): QuestStreakData | null {
-    const exerciseId = this.exerciseId();
-    if (!this.streakOn() || !exerciseId) return null;
+    const exercise_id = this.exercise_id();
+    if (!this.streakOn() || !exercise_id) return null;
     return {
-      exerciseId,
-      durationDays: this.durationDays(),
-      mustBeDonePerDay: this.perDay(),
-      mustBeDoneCount: this.successDays(),
-      startedAt: this.streakStartedAt,
+      exercise_id,
+      duration_days: this.duration_days(),
+      must_be_done_per_day: this.perDay(),
+      must_be_done_count: this.successDays(),
+      started_at_timestamp: this.streakStartedAt,
     };
   }
 
@@ -469,13 +469,13 @@ export class EditorDialogComponent {
           name: reward.name.trim(),
           description: reward.description.trim(),
           is_exp: false,
-          isTaken: reward.isTaken || undefined,
+          is_taken: reward.is_taken || undefined,
         };
       }
       const skills = reward.skills.flatMap((row) => {
-        const name = row.skillId ? this.skills().find((skill) => skill.id === row.skillId)?.name : undefined;
-        if (!row.skillId || !name || !positiveInt(row.experience)) return [];
-        return [{ skillId: row.skillId, experience: roundExp(row.experience), name }];
+        const name = row.skill_id ? this.skills().find((skill) => skill.id === row.skill_id)?.name : undefined;
+        if (!row.skill_id || !name || !positiveInt(row.experience)) return [];
+        return [{ skill_id: row.skill_id, experience: roundExp(row.experience), name }];
       });
       const copy = this.graphService.expRewardCopy(skills);
       return {
@@ -483,18 +483,18 @@ export class EditorDialogComponent {
         name: copy.name,
         description: copy.description,
         is_exp: true,
-        isTaken: reward.isTaken || undefined,
-        skills: skills.map(({ skillId, experience }) => ({ skillId, experience })),
+        is_taken: reward.is_taken || undefined,
+        skills: skills.map(({ skill_id, experience }) => ({ skill_id, experience })),
       };
     });
   }
 
   // Навыки для сохранения
-  #requiredSkills(): QuestRequiredSkill[] {
+  #required_skills(): QuestRequiredSkill[] {
     if (!this.requireSkill()) return [];
     return this.skillDrafts()
-      .filter((row): row is SkillDraft & { skillId: string } => !!row.skillId && Number.isInteger(row.level) && row.level >= 1)
-      .map((row) => ({ skillId: row.skillId, level: row.level }));
+      .filter((row): row is SkillDraft & { skill_id: string } => !!row.skill_id && Number.isInteger(row.level) && row.level >= 1)
+      .map((row) => ({ skill_id: row.skill_id, level: row.level }));
   }
 
   #createQuest(data: CreateQuestData, isNewGraph = false): boolean {
@@ -516,6 +516,6 @@ export class EditorDialogComponent {
   #anchorIsRoot(): boolean {
     const anchor = this.data.anchorId ? this.graphService.getQuestById(this.data.anchorId) : undefined;
     const root = this.graphService.graph();
-    return !!anchor && !!root && (anchor.isRoot || anchor.id === root.id);
+    return !!anchor && !!root && (anchor.is_root || anchor.id === root.id);
   }
 }

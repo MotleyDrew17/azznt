@@ -21,22 +21,22 @@
             </button>
           }
         </div>
-        @for (layer of layers(); track layer.levelScore) {
-          <gm-exercise-row [exercises]="layer.exercises" (add)="openExerciseDialog(layer.levelScore)" />
+        @for (layer of layers(); track layer.level_score) {
+          <gm-exercise-row [exercises]="layer.exercises" (add)="openExerciseDialog(layer.level_score)" />
           <div
             class="skill-page__line"
             [class.skill-page__line_reached]="layer.state === 'reached'"
             [class.skill-page__line_current]="layer.state === 'current'"
             [class.skill-page__line_locked]="layer.state === 'locked'"
           >
-            <span class="skill-page__mark">{{ layer.levelScore }}</span>
-            @if (editor() && layer.levelScore !== 1) {
+            <span class="skill-page__mark">{{ layer.level_score }}</span>
+            @if (editor() && layer.level_score !== 1) {
               <button
                 type="button"
                 class="skill-page__remove"
                 appHint="Удалить уровень"
                 aria-label="Удалить уровень"
-                (click)="confirmRemoveLayer(layer.levelScore)"
+                (click)="confirmRemoveLayer(layer.level_score)"
               >
                 <span class="skill-page__remove-icon"></span>
               </button>

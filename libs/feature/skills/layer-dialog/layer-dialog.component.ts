@@ -20,28 +20,28 @@ export class LayerDialogComponent {
   private skillService = inject(SkillService);
 
   readonly levelModel = signal({
-    levelScore: null as number | null,
+    level_score: null as number | null,
   });
 
   readonly levelForm = form(this.levelModel, (path) => {
-    required(path.levelScore, { message: 'Укажите уровень' });
-    validate(path.levelScore, ({ value }) => {
+    required(path.level_score, { message: 'Укажите уровень' });
+    validate(path.level_score, ({ value }) => {
       const level = value();
       if (level == null || Number.isNaN(level)) return;
       if (Number.isInteger(level)) return;
       return { kind: 'integer', message: 'Только целое число' };
     });
-    validate(path.levelScore, ({ value }) => {
+    validate(path.level_score, ({ value }) => {
       const level = value();
       if (level == null || Number.isNaN(level)) return;
       if (level > 1) return;
       return { kind: 'min', message: 'Число должно быть больше 1' };
     });
-    validate(path.levelScore, ({ value }) => {
+    validate(path.level_score, ({ value }) => {
       const level = value();
       if (level == null || Number.isNaN(level)) return;
-      const skill = this.skillService.skills().find((item) => item.id === this.data.skillId);
-      const taken = skill?.getLayers().some((layer) => layer.levelScore === level);
+      const skill = this.skillService.skills().find((item) => item.id === this.data.skill_id);
+      const taken = skill?.getLayers().some((layer) => layer.level_score === level);
       if (!taken) return;
       return { kind: 'duplicate', message: 'Такой уровень уже есть' };
     });
@@ -52,9 +52,9 @@ export class LayerDialogComponent {
   }
 
   submit(): void {
-    const level = this.levelForm().value().levelScore;
+    const level = this.levelForm().value().level_score;
     if (level == null || this.levelForm().invalid()) return;
-    this.skillService.addLayer(this.data.skillId, level);
+    this.skillService.addLayer(this.data.skill_id, level);
     this.close();
   }
 }

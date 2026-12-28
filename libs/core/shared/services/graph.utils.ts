@@ -72,7 +72,7 @@ export function dfs(
 
 function calcLayer(quest: Quest,){
     const parent = quest.parents[0];
-    if(quest.isRoot) quest.layer = 0;
+    if(quest.is_root) quest.layer = 0;
     else if(!parent) quest.layer = 0;
     else if(parent?.layer || parent?.layer === 0) {
         const maxParentLayer = Math.max(...quest.parents.map(parent => parent.layer ?? -1))

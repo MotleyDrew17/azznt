@@ -45,14 +45,14 @@ export class QuestMenuComponent {
   readonly blockedOnly = signal(false);
   readonly priority = signal<QuestPriority | null>(null);
   readonly skillQuery = signal('');
-  readonly skillId = signal<string | null>(null);
+  readonly skill_id = signal<string | null>(null);
   // Награда, фильтр позже
   readonly reward = signal(false);
 
   readonly editor = computed(() => this.fieldMode.mode() === FieldMode.Editor);
   // Есть выбранный фильтр, кроме пустого поиска
   readonly filtersActive = computed(() =>
-    this.availableOnly() || this.completedOnly() || this.blockedOnly() || this.reward() || this.priority() != null || !!this.skillId(),
+    this.availableOnly() || this.completedOnly() || this.blockedOnly() || this.reward() || this.priority() != null || !!this.skill_id(),
   );
   readonly skillOptions = computed(() => this.skillService.skills().map((skill) => ({ id: skill.id, label: skill.name })));
   readonly prioritySelected = computed(() => {
@@ -76,7 +76,7 @@ export class QuestMenuComponent {
   readonly filtered = computed(() => {
     const query = this.query().trim().toLowerCase();
     const priority = this.priority();
-    const skillId = this.skillId();
+    const skill_id = this.skill_id();
     const available = this.availableOnly();
     const completed = this.completedOnly();
     const blocked = this.blockedOnly();
@@ -86,12 +86,12 @@ export class QuestMenuComponent {
       const name = quest.name.trim().toLowerCase();
       if (query && !name.includes(query)) return false;
       if (priority != null && quest.priority !== priority) return false;
-      if (skillId && !quest.requiredSkills.some((item) => item.skill.id === skillId)) return false;
+      if (skill_id && !quest.required_skills.some((item) => item.skill.id === skill_id)) return false;
       if (this.reward() && !quest.rewards.length) return false;
       if (!byStatus) return true;
-      if (completed && quest.isCompleted) return true;
-      if (available && quest.isAvailable && !quest.isCompleted) return true;
-      if (blocked && !quest.isAvailable && !quest.isCompleted) return true;
+      if (completed && quest.is_completed) return true;
+      if (available && quest.isAvailable && !quest.is_completed) return true;
+      if (blocked && !quest.isAvailable && !quest.is_completed) return true;
       return false;
     }).sort((a, b) => {
       if (sort === SORT_BY_PRIORITY && a.priority !== b.priority) return b.priority - a.priority;
@@ -103,10 +103,10 @@ export class QuestMenuComponent {
     if (!this.skillService.skills().length) this.skillService.loadSkills();
     effect(() => {
       const query = this.skillQuery().trim();
-      const id = this.skillId();
+      const id = this.skill_id();
       if (!id) return;
       const skill = this.skillService.skills().find((item) => item.id === id);
-      if (!skill || skill.name !== query) this.skillId.set(null);
+      if (!skill || skill.name !== query) this.skill_id.set(null);
     });
   }
 
@@ -149,7 +149,7 @@ export class QuestMenuComponent {
       name: '',
       description: '',
       anchorId: quest.id,
-      relation: quest.isRoot || quest.id === root?.id ? 'previous' : 'next',
+      relation: quest.is_root || quest.id === root?.id ? 'previous' : 'next',
       pos_x: quest.pos_x + offset,
       pos_y: quest.pos_y + offset,
     });
@@ -168,7 +168,7 @@ export class QuestMenuComponent {
 
   // Удалить квест
   remove(quest: Quest): void {
-    if (quest.isRoot) return;
+    if (quest.is_root) return;
     const id = quest.id;
     this.dialogService.openConfirmDialog({
       title: 'Удалить квест',
@@ -216,7 +216,7 @@ export class QuestMenuComponent {
 
   // Фильтр по выбранному навыку
   pickSkill(id: string): void {
-    this.skillId.set(id);
+    this.skill_id.set(id);
   }
 
   // Подпись приоритета

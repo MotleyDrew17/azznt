@@ -11,7 +11,7 @@ export class SkillService {
 
   readonly skills = signal<Skill[]>([]);
   readonly now = signal(Date.now());
-  readonly exerciseDone = signal<{ skillId: string; count: number } | null>(null);
+  readonly exerciseDone = signal<{ skill_id: string; count: number } | null>(null);
 
   constructor() {
     const timer = window.setInterval(() => {
@@ -36,33 +36,33 @@ export class SkillService {
     this.#save();
   }
 
-  addLayer(id: string, levelScore: number): void {
-    if (!Number.isInteger(levelScore) || levelScore <= 1) return;
+  addLayer(id: string, level_score: number): void {
+    if (!Number.isInteger(level_score) || level_score <= 1) return;
     const skill = this.skills().find((item) => item.id === id);
     if (!skill) return;
-    skill.addLayer(levelScore);
+    skill.addLayer(level_score);
     this.skills.update((skills) => [...skills]);
     this.#save();
   }
 
-  removeLayer(id: string, levelScore: number): void {
-    if (levelScore <= 1) return;
+  removeLayer(id: string, level_score: number): void {
+    if (level_score <= 1) return;
     const skill = this.skills().find((item) => item.id === id);
     if (!skill) return;
-    skill.removeLayer(levelScore);
+    skill.removeLayer(level_score);
     this.skills.update((skills) => [...skills]);
     this.#save();
   }
 
-  removeExercise(exerciseId: string): void {
+  removeExercise(exercise_id: string): void {
     const skill = this.skills().find((item) =>
-      item.getLayers().some((layer) => layer.exercises.some((exercise) => exercise.id === exerciseId)),
+      item.getLayers().some((layer) => layer.exercises.some((exercise) => exercise.id === exercise_id)),
     );
     if (!skill) return;
-    const layer = skill.getLayers().find((item) => item.exercises.some((exercise) => exercise.id === exerciseId));
-    const exercise = layer?.exercises.find((item) => item.id === exerciseId);
+    const layer = skill.getLayers().find((item) => item.exercises.some((exercise) => exercise.id === exercise_id));
+    const exercise = layer?.exercises.find((item) => item.id === exercise_id);
     if (!layer || !exercise) return;
-    skill.removeExerciseFromLayer(layer.levelScore, exercise);
+    skill.removeExerciseFromLayer(layer.level_score, exercise);
     this.skills.update((skills) => [...skills]);
     this.#save();
   }
@@ -99,49 +99,49 @@ export class SkillService {
     if (decayChanged || layersMissing || thresholdsChanged) this.#save();
   }
 
-  addExerciseToLayer(id: string, levelScore: number, data: CreateExerciseData): void {
+  addExerciseToLayer(id: string, level_score: number, data: CreateExerciseData): void {
     const skill = this.skills().find((item) => item.id === id);
     const level = skill?.getLevel();
     if (!skill || !level) return;
     const exercise = new Exercise(
       level,
-      data.maxLevel,
-      data.availableOnLevel,
+      data.max_level,
+      data.available_on_level,
       data.experience,
-      data.isFreezingDecay,
+      data.is_freezing_decay,
       data.name,
       data.description,
     );
-    skill.addExerciseToLayer(levelScore, exercise);
+    skill.addExerciseToLayer(level_score, exercise);
     this.skills.update((skills) => [...skills]);
     this.#save();
   }
 
-  moveExercise(skillId: string, exerciseId: string, levelScore: number): void {
-    const skill = this.skills().find((item) => item.id === skillId);
+  moveExercise(skill_id: string, exercise_id: string, level_score: number): void {
+    const skill = this.skills().find((item) => item.id === skill_id);
     if (!skill) return;
-    skill.moveExerciseToLayer(exerciseId, levelScore);
+    skill.moveExerciseToLayer(exercise_id, level_score);
     this.skills.update((skills) => [...skills]);
     this.#save();
   }
 
-  updateExercise(skillId: string, exerciseId: string, data: CreateExerciseData): void {
-    const exercise = this.skills().find((item) => item.id === skillId)?.getExercise(exerciseId);
+  updateExercise(skill_id: string, exercise_id: string, data: CreateExerciseData): void {
+    const exercise = this.skills().find((item) => item.id === skill_id)?.getExercise(exercise_id);
     if (!exercise) return;
     exercise.update(data);
     this.skills.update((skills) => [...skills]);
     this.#save();
   }
 
-  doExercise(skillId: string, exerciseId: string): number {
-    const skill = this.skills().find((item) => item.id === skillId);
-    const exercise = skill?.getExercise(exerciseId);
+  doExercise(skill_id: string, exercise_id: string): number {
+    const skill = this.skills().find((item) => item.id === skill_id);
+    const exercise = skill?.getExercise(exercise_id);
     if (!skill || !exercise) return 0;
     const gained = exercise.reachedMaxLevel() ? 0 : exercise.experience;
-    skill.doExercise(exerciseId);
+    skill.doExercise(exercise_id);
     this.skills.update((skills) => [...skills]);
     this.#save();
-    this.exerciseDone.update((done) => ({ skillId, count: (done?.count ?? 0) + 1 }));
+    this.exerciseDone.update((done) => ({ skill_id, count: (done?.count ?? 0) + 1 }));
     return gained;
   }
 

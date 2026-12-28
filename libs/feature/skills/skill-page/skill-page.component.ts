@@ -38,11 +38,11 @@ export class SkillPageComponent implements OnInit {
     const score = skill?.getLevel()?.score ?? 1;
     return (skill?.getLayers() ?? [])
       .map((layer) => ({
-        levelScore: layer.levelScore,
+        level_score: layer.level_score,
         exercises: [...layer.exercises],
-        state: layer.levelScore < score ? 'reached' : layer.levelScore === score ? 'current' : 'locked',
+        state: layer.level_score < score ? 'reached' : layer.level_score === score ? 'current' : 'locked',
       }))
-      .sort((a, b) => b.levelScore - a.levelScore);
+      .sort((a, b) => b.level_score - a.level_score);
   });
 
   ngOnInit(): void {
@@ -52,25 +52,25 @@ export class SkillPageComponent implements OnInit {
   openLayerDialog(): void {
     const skill = this.skill();
     if (!skill) return;
-    this.dialogService.openLayerDialog({ skillId: skill.id });
+    this.dialogService.openLayerDialog({ skill_id: skill.id });
   }
 
-  openExerciseDialog(levelScore: number): void {
+  openExerciseDialog(level_score: number): void {
     const skill = this.skill();
     if (!skill) return;
-    this.dialogService.openExerciseDialog({ skillId: skill.id, levelScore });
+    this.dialogService.openExerciseDialog({ skill_id: skill.id, level_score });
   }
 
-  confirmRemoveLayer(levelScore: number): void {
+  confirmRemoveLayer(level_score: number): void {
     const skill = this.skill();
-    if (!skill || levelScore <= 1) return;
+    if (!skill || level_score <= 1) return;
     const id = skill.id;
 
     this.dialogService.openConfirmDialog({
       title: 'Вы хотите удалить уровень?',
       message: 'Удаление уровня также удалит все упражнения на нем.',
       okLabel: 'Удалить',
-      onOk: () => this.skillService.removeLayer(id, levelScore),
+      onOk: () => this.skillService.removeLayer(id, level_score),
     });
   }
 }

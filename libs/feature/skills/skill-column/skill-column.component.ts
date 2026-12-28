@@ -119,18 +119,18 @@ export class SkillColumnComponent {
     });
 
     effect(() => {
-      const skillId = this.skill()?.id ?? null;
+      const skill_id = this.skill()?.id ?? null;
       const level = this.currentLevel();
       const done = this.skillService.exerciseDone();
-      if (skillId !== this.trackedSkill) {
-        this.trackedSkill = skillId;
+      if (skill_id !== this.trackedSkill) {
+        this.trackedSkill = skill_id;
         this.seenLevel = level;
-        this.seenExercise = done && done.skillId === skillId ? done.count : 0;
+        this.seenExercise = done && done.skill_id === skill_id ? done.count : 0;
         return;
       }
       const leveled = level > this.seenLevel;
       this.seenLevel = level;
-      if (!done || done.skillId !== skillId || done.count === this.seenExercise) return;
+      if (!done || done.skill_id !== skill_id || done.count === this.seenExercise) return;
       this.seenExercise = done.count;
       this.spawnDrops();
       if (leveled) this.celebrate();

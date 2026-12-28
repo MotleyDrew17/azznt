@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { GraphService } from '../../core/shared/services/graph.service';
 import { DialogService } from '../../core/shared/services/dialog.service';
 import { EditorDialogKind } from './editor-dialog/editor-dialog.component';
@@ -13,11 +15,21 @@ import { QuestMenuComponent } from './quest-menu/quest-menu.component';
   styleUrl: './editor.component.scss',
   imports: [WorkFieldComponent, QuestMenuComponent]
 })
-export class EditorComponent {
+export class EditorComponent implements OnInit {
   private dialogService = inject(DialogService);
   private host = inject(ElementRef<HTMLElement>);
+  private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
   graphService = inject(GraphService);
   graph = this.graphService.graph;
+
+  ngOnInit(): void {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const root = params.get('root');
+      if (root) this.graphService.openStoryline(root);
+      else this.graphService.openEmpty();
+    });
+  }
   // Размер квеста при создании сюжетной линии по центру поля
   #nodeSize = 48;
 

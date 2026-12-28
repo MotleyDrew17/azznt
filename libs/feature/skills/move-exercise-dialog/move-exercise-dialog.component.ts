@@ -23,10 +23,10 @@ export class MoveExerciseDialogComponent {
 
   readonly levels = computed(() => {
     this.skillService.skills();
-    const skill = this.skillService.skills().find((item) => item.id === this.data.skillId);
-    const current = skill?.getLayers().find((layer) => layer.exercises.some((exercise) => exercise.id === this.data.exerciseId))?.levelScore;
+    const skill = this.skillService.skills().find((item) => item.id === this.data.skill_id);
+    const current = skill?.getLayers().find((layer) => layer.exercises.some((exercise) => exercise.id === this.data.exercise_id))?.level_score;
     return (skill?.getLayers() ?? [])
-      .map((layer) => layer.levelScore)
+      .map((layer) => layer.level_score)
       .filter((level) => level !== current)
       .sort((a, b) => a - b);
   });
@@ -39,7 +39,7 @@ export class MoveExerciseDialogComponent {
   submit(): void {
     const level = Number(this.selected());
     if (!this.levels().includes(level)) return;
-    this.skillService.moveExercise(this.data.skillId, this.data.exerciseId, level);
+    this.skillService.moveExercise(this.data.skill_id, this.data.exercise_id, level);
     this.close();
   }
 }

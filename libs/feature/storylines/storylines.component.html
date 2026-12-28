@@ -2,7 +2,7 @@
   <button type="button" class="storylines__add interactive" aria-label="Новая сюжетная линия" (click)="create()">
     <span class="storylines__plus"></span>
   </button>
-  @for (storyline of storylines(); track storyline.id) {
-    <gm-storyline [name]="title(storyline)" (open)="open(storyline.id)" (remove)="remove(storyline)" />
+  @for (root of roots(); track root.id) {
+    <gm-storyline [name]="root.name" (open)="open(root.id)" (remove)="remove(root)" />
   }
 </div>

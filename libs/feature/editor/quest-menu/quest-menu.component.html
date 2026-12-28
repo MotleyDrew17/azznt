@@ -93,7 +93,7 @@
                 <button type="button" class="quest-menu__icon interactive" aria-label="Редактировать" (click)="edit(quest)">
                   <span class="quest-menu__glyph quest-menu__glyph_edit"></span>
                 </button>
-                @if (!quest.isRoot) {
+                @if (!quest.is_root) {
                   <button type="button" class="quest-menu__icon interactive" aria-label="Удалить" (click)="remove(quest)">
                     <span class="quest-menu__glyph quest-menu__glyph_delete"></span>
                   </button>
@@ -102,7 +102,7 @@
             </div>
             @if (expanded().has(quest.id)) {
               <div class="quest-menu__details">
-                @if (!quest.streak && quest.isCompleted) {
+                @if (!quest.streak && quest.is_completed) {
                   <button type="button" class="text-button text-button_undo quest-menu__undo" (click)="reset(quest)">Отменить</button>
                 }
                 @if (quest.description.trim()) {
@@ -111,10 +111,10 @@
                     <div class="hint-description__text">{{ quest.description.trim() }}</div>
                   </div>
                 }
-                @if (quest.requiredSkills.length) {
+                @if (quest.required_skills.length) {
                   <div class="hint-skills">
                     <p class="hint-skills__label">Навыки</p>
-                    @for (required of quest.requiredSkills; track required.skill.id + required.level) {
+                    @for (required of quest.required_skills; track required.skill.id + required.level) {
                       <p class="quest-menu__skill">
                         <a class="quest-menu__skill-link" [routerLink]="['/skill', required.skill.id]">{{ required.skill.name }}</a>
                         {{ required.skill.score }}/{{ required.level }}
@@ -143,15 +143,15 @@
                   <button
                     type="button"
                     class="quest-menu__complete"
-                    [class.quest-menu__complete_done]="quest.isCompleted"
-                    [class.quest-menu__complete_locked]="!quest.isCompleted && !quest.isAvailable"
-                    [appDisabled]="quest.isCompleted || !quest.isAvailable"
+                    [class.quest-menu__complete_done]="quest.is_completed"
+                    [class.quest-menu__complete_locked]="!quest.is_completed && !quest.isAvailable"
+                    [appDisabled]="quest.is_completed || !quest.isAvailable"
                     (click)="complete(quest)"
                   >
-                    @if (quest.isCompleted) {
+                    @if (quest.is_completed) {
                       <span class="quest-menu__complete-icon"></span>
                     }
-                    {{ quest.isCompleted ? 'Выполнено' : 'Выполнить' }}
+                    {{ quest.is_completed ? 'Выполнено' : 'Выполнить' }}
                   </button>
                 }
                 <p class="quest-menu__priority" [style.color]="priorityAccent(quest.priority)">{{ priorityLabel(quest.priority) }}</p>

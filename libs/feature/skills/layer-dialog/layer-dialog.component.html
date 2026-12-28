@@ -9,8 +9,8 @@
     <p class="dialog__message">Добавление уровня, на котором будут доступны новые упражнения</p>
     <div class="field layer-dialog__field">
       <label class="field__label" for="layer-level">Уровень</label>
-      @let levelError = levelForm.levelScore().touched() && (levelForm.levelScore().getError('required') || levelForm.levelScore().getError('integer') || levelForm.levelScore().getError('min') || levelForm.levelScore().getError('duplicate') || levelForm.levelScore().getError('parse'));
-      <input id="layer-level" class="control" type="number" step="1" [class.control_error]="levelError" [formField]="levelForm.levelScore" />
+      @let levelError = levelForm.level_score().touched() && (levelForm.level_score().getError('required') || levelForm.level_score().getError('integer') || levelForm.level_score().getError('min') || levelForm.level_score().getError('duplicate') || levelForm.level_score().getError('parse'));
+      <input id="layer-level" class="control" type="number" step="1" [class.control_error]="levelError" [formField]="levelForm.level_score" />
       @if (levelError) {
         <span class="field__error">{{ levelError.message || 'Введите число' }}</span>
       }

@@ -1,4 +1,4 @@
-import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonComponent } from '../../../core/shared/components/button/button.component';
@@ -18,26 +18,21 @@ export class RegisterTestComponent {
   readonly pending = signal(false);
   readonly result = signal('');
 
-  // Тестовый набор квестов
+  // Тестовый список корневых квестов
   load(): void {
     if (this.pending()) return;
     this.pending.set(true);
     this.result.set('');
-    this.api.quests().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (response) => {
+    this.api.rootQuests().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (body) => {
         this.pending.set(false);
-        this.result.set(this.#response(response));
+        this.result.set(JSON.stringify(body, null, 2));
       },
       error: (error: unknown) => {
         this.pending.set(false);
         this.result.set(this.#message(error));
       },
     });
-  }
-
-  #response(response: HttpResponse<string>): string {
-    const body = response.body?.trim() ?? '';
-    return [`${response.status} ${response.statusText}`.trim(), body].filter(Boolean).join('\n');
   }
 
   #message(error: unknown): string {

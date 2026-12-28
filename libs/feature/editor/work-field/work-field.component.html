@@ -94,7 +94,7 @@
     <span class="quest-card__bridge"></span>
     <div class="quest-card__body">
       <!-- Снять выполнение -->
-      @if (!quest.streak && quest.isCompleted) {
+      @if (!quest.streak && quest.is_completed) {
         <button
           type="button"
           class="text-button text-button_undo quest-card__undo"
@@ -110,10 +110,10 @@
           <div class="hint-description__text">{{ quest.description.trim() }}</div>
         </div>
       }
-      @if (quest.requiredSkills.length) {
+      @if (quest.required_skills.length) {
         <div class="hint-skills">
           <p class="hint-skills__label">Навыки</p>
-          @for (required of quest.requiredSkills; track required.skill.id + required.level) {
+          @for (required of quest.required_skills; track required.skill.id + required.level) {
             <p class="quest-card__skill">
               <a class="quest-card__skill-link" [routerLink]="['/skill', required.skill.id]">{{ required.skill.name }}</a>
               {{ required.skill.score }}/{{ required.level }}
@@ -144,15 +144,15 @@
         <button
           type="button"
           class="quest-card__complete"
-          [class.quest-card__complete_done]="quest.isCompleted"
-          [class.quest-card__complete_locked]="!quest.isCompleted && !quest.isAvailable"
-          [appDisabled]="quest.isCompleted || !quest.isAvailable"
+          [class.quest-card__complete_done]="quest.is_completed"
+          [class.quest-card__complete_locked]="!quest.is_completed && !quest.isAvailable"
+          [appDisabled]="quest.is_completed || !quest.isAvailable"
           (click)="completeQuest(quest)"
         >
-          @if (quest.isCompleted) {
+          @if (quest.is_completed) {
             <span class="quest-card__complete-icon"></span>
           }
-          <span class="quest-card__complete-label">{{ quest.isCompleted ? 'Выполнено' : 'Выполнить' }}</span>
+          <span class="quest-card__complete-label">{{ quest.is_completed ? 'Выполнено' : 'Выполнить' }}</span>
         </button>
       }
       <p class="quest-card__priority">{{ priorityLabel(quest.priority) }}</p>
